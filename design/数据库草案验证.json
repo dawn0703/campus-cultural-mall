@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-20",
+  "checks": [
+    "14 tables, 14 categories and 10 product forms imported successfully",
+    "negative stock rejected",
+    "over-capacity slot rejected",
+    "duplicate cart SKU rejected",
+    "duplicate favorite rejected",
+    "foreign key rejected",
+    "unpaid completed order rejected",
+    "staff without assigned point rejected",
+    "second reservation for one order rejected",
+    "duplicate order idempotency key rejected",
+    "order line amount generated correctly",
+    "conditional capacity allocation succeeds once and then reports zero updated rows",
+    "rollback restores test SKU stock"
+  ],
+  "temporary_database_removed": true,
+  "scope": "DDL and database constraints only; no Java services or API implementation tested"
+}

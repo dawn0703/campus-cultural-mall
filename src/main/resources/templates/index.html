@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}">青海大学文创自提商城</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="site-header">
+    <h1>青海大学文创自提商城</h1>
+    <p class="subtitle">开发协作框架 · 非成品商城</p>
+</header>
+<main>
+    <section class="card">
+        <h2>框架状态</h2>
+        <p>当前为三人协作脚手架：安全、会话、CSRF、异常处理与页面骨架已就绪；业务接口均返回 HTTP 501，等待各模块负责人实现。</p>
+    </section>
+    <section class="card">
+        <h2>商品分类</h2>
+        <ul>
+            <li>校园文创（待商品模块实现）</li>
+            <li>青海本地特色文创：高原动物、植物、江源山水、民俗非遗、美食、绿色算力</li>
+        </ul>
+    </section>
+    <section class="card">
+        <h2>模块负责人</h2>
+        <ul>
+            <li>认证与订单：Zhang</li>
+            <li>商品、分类与款式库存：WRH</li>
+            <li>购物车与收藏：WRH</li>
+            <li>自提点、时段与后台工作台：MZC</li>
+        </ul>
+    </section>
+    <nav class="card">
+        <h2>入口</h2>
+        <ul class="links">
+            <li><a th:href="@{/products}">商品</a></li>
+            <li><a th:href="@{/cart}">购物车</a></li>
+            <li><a th:href="@{/favorites}">收藏</a></li>
+            <li><a th:href="@{/orders}">订单</a></li>
+            <li><a th:href="@{/checkout}">结算</a></li>
+            <li><a th:href="@{/admin}">管理</a></li>
+        </ul>
+    </nav>
+</main>
+<footer class="site-footer">开发协作框架，不代表已完成业务功能。</footer>
+</body>
+</html>

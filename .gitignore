@@ -1,0 +1,12 @@
+target/
+.idea/
+*.iml
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.yaml
+runtime/
+model-output/
+*.log
+__pycache__/

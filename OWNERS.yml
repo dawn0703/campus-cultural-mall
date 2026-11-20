@@ -1,0 +1,46 @@
+version: 1
+team:
+  Zhang:
+    role: captain
+    github: dawn0703
+    branch: zhang/core
+  WRH:
+    github: null
+    branch: wrh/catalog
+  MZC:
+    github: null
+    branch: mzc/pickup
+ownership:
+  Zhang:
+    - pom.xml
+    - .github/
+    - database/
+    - src/main/java/cn/edu/qhucraft/common/
+    - src/main/java/cn/edu/qhucraft/config/
+    - src/main/java/cn/edu/qhucraft/auth/
+    - src/main/java/cn/edu/qhucraft/order/
+    - src/main/java/cn/edu/qhucraft/web/
+    - src/main/resources/application*.yml
+    - src/main/resources/templates/index.html
+    - src/main/resources/templates/module.html
+  WRH:
+    - src/main/java/cn/edu/qhucraft/catalog/
+    - src/main/java/cn/edu/qhucraft/cart/
+    - src/main/java/cn/edu/qhucraft/favorite/
+    - src/main/resources/mapper/catalog/
+    - src/main/resources/mapper/cart/
+    - src/main/resources/mapper/favorite/
+    - src/main/resources/templates/catalog/
+    - src/main/resources/templates/cart/
+    - src/main/resources/templates/favorite/
+  MZC:
+    - src/main/java/cn/edu/qhucraft/pickup/
+    - src/main/java/cn/edu/qhucraft/admin/
+    - src/main/resources/mapper/pickup/
+    - src/main/resources/templates/pickup/
+    - src/main/resources/templates/admin/
+shared_review:
+  - database/001_schema.sql
+  - src/main/java/cn/edu/qhucraft/order/application/OrderCommands.java
+  - src/main/java/cn/edu/qhucraft/catalog/application/InventoryPort.java
+  - src/main/java/cn/edu/qhucraft/pickup/application/SlotCapacityPort.java

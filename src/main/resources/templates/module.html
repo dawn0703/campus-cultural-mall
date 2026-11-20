@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}">模块工作区</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="site-header">
+    <h1 th:text="${title}">模块工作区</h1>
+    <p class="subtitle">开发模块工作区 · 非成品页面</p>
+</header>
+<main>
+    <section class="card">
+        <h2>负责人</h2>
+        <p th:text="${owner}">待分配</p>
+    </section>
+    <section class="card">
+        <h2>待实现功能</h2>
+        <ul>
+            <li th:each="f : ${features}" th:text="${f}">待实现</li>
+        </ul>
+    </section>
+    <section class="card" th:if="${endpoints != null}">
+        <h2>相关接口</h2>
+        <ul>
+            <li th:each="e : ${endpoints}" th:text="${e}">/api/v1/...</li>
+        </ul>
+    </section>
+    <p><a th:href="@{/}">返回首页</a></p>
+</main>
+<footer class="site-footer">开发协作框架，不代表已完成业务功能。</footer>
+</body>
+</html>

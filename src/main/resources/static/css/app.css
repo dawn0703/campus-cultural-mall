@@ -1,0 +1,66 @@
+:root {
+    --green: #1f6f43;
+    --green-dark: #14502f;
+    --cream: #faf6ec;
+    --ink: #23302a;
+    --border: #d8cfb8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    line-height: 1.6;
+}
+
+.site-header {
+    background: var(--green);
+    color: var(--cream);
+    padding: 2rem 1.5rem;
+}
+
+.site-header h1 { margin: 0 0 .25rem; font-size: 1.6rem; }
+.subtitle { margin: 0; opacity: .85; }
+
+main {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+.card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.card h2 {
+    margin-top: 0;
+    color: var(--green-dark);
+    font-size: 1.1rem;
+}
+
+.links { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .75rem; }
+.links a {
+    display: inline-block;
+    padding: .4rem .9rem;
+    border-radius: 6px;
+    background: var(--green);
+    color: var(--cream);
+    text-decoration: none;
+}
+.links a:hover { background: var(--green-dark); }
+
+a { color: var(--green-dark); }
+
+.site-footer {
+    text-align: center;
+    padding: 1.5rem;
+    font-size: .85rem;
+    color: #6b6b5f;
+}
