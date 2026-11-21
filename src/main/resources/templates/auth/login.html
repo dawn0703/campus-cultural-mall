@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · 青海大学文创自提商城'">登录 · 青海大学文创自提商城</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/core.css}">
+</head>
+<body data-page="login">
+<header class="site-header">
+    <h1>登录</h1>
+    <p class="subtitle">青海大学文创自提商城</p>
+</header>
+<main>
+    <div class="card" th:unless="${databaseMode}">
+        <h2>功能暂不可用</h2>
+        <p>当前未启用 mysql 配置档，账号认证与订单查询暂不可用。请以 mysql 配置档启动后再试。</p>
+    </div>
+
+    <div class="card">
+        <h2>账号登录</h2>
+        <div id="login-alert" class="alert" role="alert" hidden></div>
+        <form id="login-form" novalidate>
+            <div class="field">
+                <label for="username">用户名</label>
+                <input id="username" name="username" type="text" autocomplete="username"
+                       maxlength="64" required>
+            </div>
+            <div class="field">
+                <label for="password">密码</label>
+                <input id="password" name="password" type="password" autocomplete="current-password"
+                       maxlength="72" required>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn">登录</button>
+            </div>
+        </form>
+        <p class="hint">还没有账号？<a th:href="@{/register}">前往注册</a></p>
+    </div>
+</main>
+<footer class="site-footer">青海大学文创自提商城 · 课程项目</footer>
+<script th:src="@{/js/api.js}" defer></script>
+<script th:src="@{/js/auth.js}" defer></script>
+</body>
+</html>

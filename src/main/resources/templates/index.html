@@ -3,47 +3,59 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${title}">青海大学文创自提商城</title>
+    <title th:text="${title}">青海大学文创自提商城 · 开发协作框架</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/core.css}">
 </head>
-<body>
+<body data-page="index">
 <header class="site-header">
     <h1>青海大学文创自提商城</h1>
-    <p class="subtitle">开发协作框架 · 非成品商城</p>
+    <p class="subtitle">课程项目 · 开发协作框架</p>
 </header>
 <main>
-    <section class="card">
-        <h2>框架状态</h2>
-        <p>当前为三人协作脚手架：安全、会话、CSRF、异常处理与页面骨架已就绪；业务接口均返回 HTTP 501，等待各模块负责人实现。</p>
-    </section>
-    <section class="card">
-        <h2>商品分类</h2>
-        <ul>
-            <li>校园文创（待商品模块实现）</li>
-            <li>青海本地特色文创：高原动物、植物、江源山水、民俗非遗、美食、绿色算力</li>
-        </ul>
-    </section>
-    <section class="card">
-        <h2>模块负责人</h2>
-        <ul>
-            <li>认证与订单：Zhang</li>
-            <li>商品、分类与款式库存：WRH</li>
-            <li>购物车与收藏：WRH</li>
-            <li>自提点、时段与后台工作台：MZC</li>
-        </ul>
-    </section>
-    <nav class="card">
-        <h2>入口</h2>
+    <div class="card">
+        <h2>项目状态</h2>
+        <p th:if="${databaseMode}">当前已启用 mysql 配置档：账号认证与订单查询可用。</p>
+        <p th:unless="${databaseMode}">当前未启用 mysql 配置档：账号认证与订单查询暂不可用，请以 mysql 配置档启动。</p>
+        <p class="hint">购物车、商品目录、取货点等接口仍由其他模块开发中，暂不可用。</p>
+    </div>
+
+    <div class="grid-two">
+        <div class="card">
+            <h2>账号与订单（Zhang）</h2>
+            <ul class="plain-list">
+                <li>登录 / 注册</li>
+                <li>我的订单列表与详情</li>
+                <li>取消、改约与下单：待库存和自提模块接入</li>
+            </ul>
+        </div>
+        <div class="card">
+            <h2>其他模块（开发中）</h2>
+            <ul class="plain-list">
+                <li>商品目录</li>
+                <li>购物车</li>
+                <li>取货点与时段</li>
+                <li>后台管理</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="grid-two">
+        <section class="card"><h2>校园文创</h2><p>文具纸品、徽章挂件、日常用品、收藏摆件、服饰配件、纪念礼盒</p></section>
+        <section class="card"><h2>青海本地特色文创</h2><p>高原动物、高原植物、江源山水、民俗非遗、高原美食、绿色算力</p></section>
+    </div>
+    <div class="card">
+        <h2>导航</h2>
         <ul class="links">
+            <li><a th:href="@{/login}">登录</a></li>
+            <li><a th:href="@{/register}">注册</a></li>
             <li><a th:href="@{/products}">商品</a></li>
-            <li><a th:href="@{/cart}">购物车</a></li>
-            <li><a th:href="@{/favorites}">收藏</a></li>
-            <li><a th:href="@{/orders}">订单</a></li>
+            <li><a th:href="@{/orders}">我的订单</a></li>
             <li><a th:href="@{/checkout}">结算</a></li>
-            <li><a th:href="@{/admin}">管理</a></li>
+            <li><a th:href="@{/admin}">后台</a></li>
         </ul>
-    </nav>
+    </div>
 </main>
-<footer class="site-footer">开发协作框架，不代表已完成业务功能。</footer>
+<footer class="site-footer">青海大学文创自提商城 · 课程项目</footer>
 </body>
 </html>

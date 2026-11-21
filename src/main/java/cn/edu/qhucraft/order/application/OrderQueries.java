@@ -5,8 +5,10 @@ import cn.edu.qhucraft.order.application.OrderDtos.OrderDetail;
 import cn.edu.qhucraft.order.application.OrderDtos.OrderView;
 
 /**
- * Contract only. No implementation bean is provided in this scaffold.
- * TODO(owner Zhang): implement ownership-scoped queries and staff pickup-point scope.
+ * Read-only order query service. Implemented by {@code DatabaseOrderQueries} under the
+ * {@code mysql} profile. All access is ownership-scoped: members see only their own
+ * orders, staff see only orders whose reservation slot belongs to their assigned
+ * pickup point, and admins see all. Unknown or foreign orders surface as 404.
  */
 public interface OrderQueries {
     PageResult<OrderView> listMine(long userId, String status, int page, int size);

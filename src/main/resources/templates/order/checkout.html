@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · 青海大学文创自提商城'">结算 · 青海大学文创自提商城</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/core.css}">
+</head>
+<body data-page="checkout">
+<header class="site-header">
+    <h1>结算</h1>
+    <p class="subtitle">青海大学文创自提商城</p>
+</header>
+<main>
+    <div class="card">
+        <a th:href="@{/orders}">← 我的订单</a>
+    </div>
+
+    <div id="checkout-alert" class="alert" role="alert" hidden></div>
+    <div id="checkout-loading" class="hint" hidden>正在加载购物车…</div>
+
+    <div class="card">
+        <h2>购物车预览</h2>
+        <p class="hint">价格与数量以服务器为准，提交时服务器会重新计算。</p>
+        <ul id="cart-list" class="item-list"></ul>
+    </div>
+
+    <div class="card">
+        <h2>联系与取货</h2>
+        <form id="checkout-form" novalidate>
+            <div class="field">
+                <label for="contactName">联系人</label>
+                <input id="contactName" name="contactName" type="text" maxlength="60" required>
+            </div>
+            <div class="field">
+                <label for="contactPhone">联系电话</label>
+                <input id="contactPhone" name="contactPhone" type="tel" maxlength="30" required>
+            </div>
+            <div class="field">
+                <label for="note">备注</label>
+                <input id="note" name="note" type="text" maxlength="300">
+            </div>
+            <div class="field">
+                <label for="pickup-point">自提点</label>
+                <select id="pickup-point" name="pointId" required><option value="">正在加载自提点…</option></select>
+            </div>
+            <div class="field">
+                <label for="pickup-date">自提日期</label>
+                <input id="pickup-date" name="pickupDate" type="date" required>
+            </div>
+            <div class="field">
+                <label for="slotId">自提时段</label>
+                <select id="slotId" name="slotId" required disabled><option value="">请先选择自提点和日期</option></select>
+                <p id="pickup-status" class="hint" role="status"></p>
+            </div>
+            <div class="actions">
+                <button type="submit" id="submit-btn" class="btn" disabled>提交订单</button>
+                <button type="button" id="retry-btn" class="btn btn-secondary" hidden>重试提交</button>
+                <button type="button" id="reset-btn" class="btn btn-secondary" hidden>已核查订单，重新编辑</button>
+            </div>
+        </form>
+    </div>
+</main>
+<footer class="site-footer">青海大学文创自提商城 · 课程项目</footer>
+<script th:src="@{/js/api.js}" defer></script>
+<script th:src="@{/js/orders.js}" defer></script>
+</body>
+</html>

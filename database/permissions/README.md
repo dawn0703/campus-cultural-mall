@@ -1,7 +1,13 @@
-# 数据库权限演示任务（Zhang）
+# 数据库权限演示（Zhang）
 
-课程要求数据库账户的GRANT/REVOKE演示，与应用MEMBER/STAFF/ADMIN角色是不同层次。此目录留给Zhang提交权限脚本及验证材料；当前没有创建数据库账户，也没有在共享脚本写入密码。
+已提供[scripts/demo_database_permissions.py](../../scripts/demo_database_permissions.py)，演示表级GRANT/REVOKE，与应用MEMBER/STAFF/ADMIN角色不同。只对新建随机临时账号授予指定库category表的SELECT，验证查询，再回收并验证拒绝；最后删除该临时账号。不会修改表数据或已有账号。
 
-建议使用本机独立练习库与随机本地密码：只读演示账户只授予业务查询视图的SELECT；应用开发账户按本库的SELECT/INSERT/UPDATE/DELETE授权；迁移由单独管理账户执行。演示授予查询、查询成功、回收SELECT、再次查询被拒绝，并记录SHOW GRANTS。不要把root设成应用账号。
+需Python3和mysql客户端。管理账号配置文件必须放项目外，由本机自行配置，不提交密码。在仓库根目录运行：
 
-若演示按自提点分隔的数据库可见范围，必须通过受控视图或其他明确机制设计；MySQL普通表级GRANT本身不保证“只能看本人订单”。实际应用仍由Session身份和带用户/点条件的SQL限制。
+```shell
+python scripts/demo_database_permissions.py --mysql /path/to/mysql --admin-config /private/path/admin-client.ini --database your_practice_database
+```
+
+本机已在独立测试库验证通过。结果写runtime/permissions-demo.json（不提交），记录临时账号是否实际清理。应用运行不使用root；建表迁移由管理账户执行，应用账户仅获得本库所需权限。临时演示账户不作为商城登录用户。
+
+普通表级GRANT不保证“只能看本人订单”或员工所属点；这部分由Session身份和限定user_id/point_id的查询实现。不要把应用角色验证当成数据库账户授权演示。

@@ -2,14 +2,13 @@ package cn.edu.qhucraft.order.application;
 
 import cn.edu.qhucraft.order.application.OrderDtos.CancelRequest;
 import cn.edu.qhucraft.order.application.OrderDtos.CreateOrderRequest;
+import cn.edu.qhucraft.order.application.OrderDtos.CreateOutcome;
 import cn.edu.qhucraft.order.application.OrderDtos.OrderView;
 import cn.edu.qhucraft.order.application.OrderDtos.ReservationRequest;
 import cn.edu.qhucraft.order.application.OrderDtos.VerifyPickupRequest;
 
 /**
- * Contract only. No implementation bean is provided in this scaffold.
- * TODO(owner Zhang): implement transactional order lifecycle, stock deduction,
- * idempotency storage, ownership checks and pickup verification.
+ * Order lifecycle command contract. Implemented by {@code TransactionalOrderCommands}.
  */
 public interface OrderCommands {
     OrderView create(long userId, String idempotencyKey, CreateOrderRequest request);
@@ -23,4 +22,8 @@ public interface OrderCommands {
     OrderView cancelByStaff(long actorId, String orderNo, CancelRequest request);
 
     OrderView verify(long actorId, VerifyPickupRequest request);
+
+    default CreateOutcome createWithOutcome(long userId, String idempotencyKey, CreateOrderRequest request) {
+        return new CreateOutcome(create(userId, idempotencyKey, request), true);
+    }
 }
