@@ -2,6 +2,8 @@
 
 成员分工以design/03-三人架构与分工.md和tasks各人清单为准，路径归属见OWNERS.yml。CODEOWNERS目前只有已确认的队长GitHub账号dawn0703；WRH和MZC的真实GitHub账号确认后再添加协作者，组内代号不等同GitHub账号。
 
+若使用AI编程助手，先让它读取[AGENTS.md](AGENTS.md)，告知本人角色，再按本人任务逐项实现；对AI输出同样执行测试和PR评审。
+
 ## 克隆与分支
 
 ```shell
