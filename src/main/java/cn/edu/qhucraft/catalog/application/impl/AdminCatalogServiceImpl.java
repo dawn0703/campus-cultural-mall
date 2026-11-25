@@ -2,6 +2,7 @@ package cn.edu.qhucraft.catalog.application.impl;
 
 import cn.edu.qhucraft.catalog.application.AdminCatalogService;
 import cn.edu.qhucraft.catalog.application.AdminCatalogViews;
+import cn.edu.qhucraft.catalog.application.AdminCatalogViews.AdminImageView;
 import cn.edu.qhucraft.catalog.application.AdminCatalogViews.AdminProductView;
 import cn.edu.qhucraft.catalog.application.AdminCatalogViews.AdminStatusView;
 import cn.edu.qhucraft.catalog.application.AdminCatalogViews.ImageView;
@@ -21,6 +22,7 @@ import cn.edu.qhucraft.catalog.persistence.row.ProductDetailRow;
 import cn.edu.qhucraft.catalog.persistence.row.ProductRow;
 import cn.edu.qhucraft.catalog.persistence.row.SkuRow;
 import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.CategoryWrite;
+import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.ImageOrder;
 import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.ProductCreate;
 import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.ProductWrite;
 import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.SkuWrite;
@@ -35,13 +37,15 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -211,40 +215,52 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
     public ImageView uploadImage(long productId, MultipartFile file) {
         lockProduct(productId);
         requireProduct(productId);
-        if (file == null || file.isEmpty()) {
-            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "上传文件为空");
+        if (imageMapper.countByProduct(productId) >= 8) {
+            throw new DomainException(HttpStatus.CONFLICT, "IMAGE_LIMIT", "每个商品最多8张图片");
         }
-        if (file.getSize() > MAX_IMAGE_SIZE) {
-            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "图片大小不能超过2MB");
-        }
-        String extension = extensionOf(file.getOriginalFilename());
-        if (!IMAGE_EXTENSIONS.contains(extension)) {
-            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "仅支持 jpg/jpeg/png/webp/gif 图片");
-        }
-        String contentType = file.getContentType();
-        if (contentType == null || !IMAGE_CONTENT_TYPES.contains(contentType.toLowerCase())) {
-            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "图片类型不支持");
-        }
-
-        byte[] imageBytes = validateImageBytes(file, extension, contentType);
-        String filename = UUID.randomUUID().toString().replace("-", "") + "." + extension;
-        Path dir = mediaRoot.resolve("products").resolve(String.valueOf(productId)).normalize();
-        Path target = dir.resolve(filename).normalize();
-        if (!target.startsWith(dir)) {
-            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "非法文件路径");
-        }
-        try {
-            Files.createDirectories(dir);
-            Files.write(target, imageBytes);
-        } catch (Exception e) {
-            throw new DomainException(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "图片保存失败");
-        }
-
+        String url = storeImage(productId, file);
         Integer currentMax = imageMapper.maxSortOrder(productId);
         int sortOrder = currentMax == null ? 0 : currentMax + 1;
-        String url = "/media/products/" + productId + "/" + filename;
         imageMapper.insertImage(productId, url, "", sortOrder);
         return new ImageView(url);
+    }
+
+    @Override
+    public ImageView replaceImage(long productId, long imageId, MultipartFile file) {
+        lockProduct(productId);
+        requireProduct(productId);
+        ImageRow existing = requireImage(productId, imageId);
+        String newUrl = storeImage(productId, file);
+        imageMapper.updateImageUrl(imageId, newUrl);
+        deleteUnreferencedFileAfterCommit(existing.imageUrl());
+        return new ImageView(newUrl);
+    }
+
+    @Override
+    public void deleteImage(long productId, long imageId) {
+        lockProduct(productId);
+        requireProduct(productId);
+        ImageRow existing = requireImage(productId, imageId);
+        imageMapper.deleteImage(productId, imageId);
+        normalizeImageOrder(productId, imageMapper.listByProduct(productId).stream().map(ImageRow::id).toList());
+        deleteUnreferencedFileAfterCommit(existing.imageUrl());
+    }
+
+    @Override
+    public List<AdminImageView> reorderImages(long productId, ImageOrder request) {
+        lockProduct(productId);
+        requireProduct(productId);
+        List<ImageRow> existing = imageMapper.listByProduct(productId);
+        List<Long> requested = request.imageIds();
+        if (requested.size() != existing.size()
+                || requested.size() != new HashSet<>(requested).size()
+                || !new HashSet<>(requested).equals(existing.stream().map(ImageRow::id).collect(java.util.stream.Collectors.toSet()))) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "图片排序必须包含该商品全部图片且不能重复");
+        }
+        normalizeImageOrder(productId, requested);
+        return imageMapper.listByProduct(productId).stream()
+                .map(row -> new AdminImageView(row.id(), row.imageUrl(), row.sortOrder()))
+                .toList();
     }
 
     @Override
@@ -309,9 +325,13 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
         List<AdminCatalogViews.AdminSkuView> skus = skuMapper.listByProduct(id).stream()
                 .map(AdminCatalogServiceImpl::toAdminSkuView)
                 .toList();
-        List<String> images = imageMapper.listByProduct(id).stream().map(ImageRow::imageUrl).toList();
+        List<ImageRow> imageRows = imageMapper.listByProduct(id);
+        List<String> images = imageRows.stream().map(ImageRow::imageUrl).toList();
+        List<AdminImageView> imageItems = imageRows.stream()
+                .map(row -> new AdminImageView(row.id(), row.imageUrl(), row.sortOrder()))
+                .toList();
         return new AdminCatalogViews.AdminProductDetail(product.id(), product.name(), product.description(),
-                product.status(), product.categoryId(), product.formId(), skus, images);
+                product.status(), product.categoryId(), product.formId(), skus, images, imageItems);
     }
 
     private static AdminCatalogViews.AdminSkuView toAdminSkuView(SkuRow sku) {
@@ -406,6 +426,85 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
         }
     }
 
+    private ImageRow requireImage(long productId, long imageId) {
+        ImageRow image = imageMapper.findByIdForProduct(productId, imageId);
+        if (image == null) {
+            throw new DomainException(HttpStatus.NOT_FOUND, "NOT_FOUND", "商品图片不存在");
+        }
+        return image;
+    }
+
+    private void normalizeImageOrder(long productId, List<Long> orderedIds) {
+        if (orderedIds.isEmpty()) {
+            return;
+        }
+        imageMapper.shiftSortOrders(productId, 1_000_000);
+        for (int i = 0; i < orderedIds.size(); i++) {
+            imageMapper.updateSortOrder(orderedIds.get(i), i);
+        }
+    }
+
+    private String storeImage(long productId, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "上传文件为空");
+        }
+        if (file.getSize() > MAX_IMAGE_SIZE) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "图片大小不能超过2MB");
+        }
+        String extension = extensionOf(file.getOriginalFilename());
+        if (!IMAGE_EXTENSIONS.contains(extension)) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "仅支持 jpg/jpeg/png/webp/gif 图片");
+        }
+        String contentType = file.getContentType();
+        if (contentType == null || !IMAGE_CONTENT_TYPES.contains(contentType.toLowerCase(java.util.Locale.ROOT))) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "图片类型不支持");
+        }
+
+        byte[] imageBytes = validateImageBytes(file, extension, contentType);
+        String filename = UUID.randomUUID().toString().replace("-", "") + "." + extension;
+        Path dir = mediaRoot.resolve("products").resolve(String.valueOf(productId)).normalize();
+        Path target = dir.resolve(filename).normalize();
+        if (!target.startsWith(dir)) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "非法文件路径");
+        }
+        try {
+            Files.createDirectories(dir);
+            Files.write(target, imageBytes);
+            return "/media/products/" + productId + "/" + filename;
+        } catch (Exception e) {
+            throw new DomainException(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "图片保存失败");
+        }
+    }
+
+    private void deleteUnreferencedFileAfterCommit(String imageUrl) {
+        if (imageMapper.countByImageUrl(imageUrl) > 0) {
+            return;
+        }
+        Runnable deletion = () -> {
+            try {
+                if (imageUrl == null || !imageUrl.startsWith("/media/") || imageUrl.contains("..")) {
+                    return;
+                }
+                Path target = mediaRoot.resolve(imageUrl.substring("/media/".length())).normalize();
+                if (target.startsWith(mediaRoot)) {
+                    Files.deleteIfExists(target);
+                }
+            } catch (Exception e) {
+                log.warn("图片文件清理失败 path={}", imageUrl, e);
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    deletion.run();
+                }
+            });
+        } else {
+            deletion.run();
+        }
+    }
+
     private byte[] validateImageBytes(MultipartFile file, String extension, String type) {
         try {
             byte[] data = file.getBytes();
@@ -418,24 +517,25 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
                 default -> "";
             };
             if (!expected.equalsIgnoreCase(type)) throw new IllegalArgumentException();
-            if (extension.equals("webp")) {
-                if (data.length < 20 || !new String(data,0,4,java.nio.charset.StandardCharsets.US_ASCII).equals("RIFF")
-                        || !new String(data,8,4,java.nio.charset.StandardCharsets.US_ASCII).equals("WEBP")
-                        || !new String(data,12,4,java.nio.charset.StandardCharsets.US_ASCII).startsWith("VP8")) {
-                    throw new IllegalArgumentException();
-                }
-            } else {
-                try (var stream = javax.imageio.ImageIO.createImageInputStream(new java.io.ByteArrayInputStream(data))) {
-                    var readers = javax.imageio.ImageIO.getImageReaders(stream);
-                    if (!readers.hasNext()) throw new IllegalArgumentException();
-                    var reader = readers.next();
-                    try {
-                        String detected=reader.getFormatName().toLowerCase(java.util.Locale.ROOT);
-                        if (!(expected.endsWith(detected) || expected.equals("image/jpeg") && detected.equals("jpg"))) throw new IllegalArgumentException();
-                        reader.setInput(stream);
-                        int width=reader.getWidth(0), height=reader.getHeight(0);
-                        if (width<=0 || height<=0 || (long)width*height>40000000L || reader.read(0)==null) throw new IllegalArgumentException();
-                    } finally { reader.dispose(); }
+            try (var stream = javax.imageio.ImageIO.createImageInputStream(new java.io.ByteArrayInputStream(data))) {
+                var readers = javax.imageio.ImageIO.getImageReaders(stream);
+                if (!readers.hasNext()) throw new IllegalArgumentException();
+                var reader = readers.next();
+                try {
+                    String detected = reader.getFormatName().toLowerCase(java.util.Locale.ROOT);
+                    boolean matching = expected.equals("image/jpeg")
+                            ? detected.equals("jpeg") || detected.equals("jpg")
+                            : expected.substring("image/".length()).equals(detected);
+                    if (!matching) throw new IllegalArgumentException();
+                    reader.setInput(stream);
+                    int width = reader.getWidth(0);
+                    int height = reader.getHeight(0);
+                    if (width <= 0 || height <= 0 || (long) width * height > 40_000_000L
+                            || reader.read(0) == null) {
+                        throw new IllegalArgumentException();
+                    }
+                } finally {
+                    reader.dispose();
                 }
             }
             return data;

@@ -3,6 +3,7 @@ package cn.edu.qhucraft.catalog.web;
 import cn.edu.qhucraft.catalog.application.AdminCatalogService;
 import cn.edu.qhucraft.catalog.application.AdminCatalogViews.AdminProductView;
 import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.CategoryWrite;
+import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.ImageOrder;
 import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.ProductWrite;
 import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.ProductCreate;
 import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.SkuWrite;
@@ -13,6 +14,7 @@ import cn.edu.qhucraft.common.NotImplementedFeature;
 import cn.edu.qhucraft.common.PageResult;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -90,6 +92,23 @@ public class AdminCatalogApiController {
     @PostMapping("/products/{id}/images")
     public ApiResponse<Object> uploadImage(@PathVariable long id, @RequestPart("file") MultipartFile file) {
         return ApiResponse.ok(service().uploadImage(id, file));
+    }
+
+    @PutMapping("/products/{productId}/images/{imageId}")
+    public ApiResponse<Object> replaceImage(@PathVariable long productId, @PathVariable long imageId,
+                                            @RequestPart("file") MultipartFile file) {
+        return ApiResponse.ok(service().replaceImage(productId, imageId, file));
+    }
+
+    @DeleteMapping("/products/{productId}/images/{imageId}")
+    public ApiResponse<Void> deleteImage(@PathVariable long productId, @PathVariable long imageId) {
+        service().deleteImage(productId, imageId);
+        return ApiResponse.ok(null);
+    }
+
+    @PutMapping("/products/{id}/images/order")
+    public ApiResponse<Object> reorderImages(@PathVariable long id, @Valid @RequestBody ImageOrder request) {
+        return ApiResponse.ok(service().reorderImages(id, request));
     }
 
     @PutMapping("/categories/{id}")

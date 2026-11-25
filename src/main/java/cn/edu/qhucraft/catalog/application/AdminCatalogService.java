@@ -9,6 +9,7 @@ import cn.edu.qhucraft.catalog.application.CatalogDtos.ProductDetail;
 import cn.edu.qhucraft.catalog.application.CatalogDtos.SkuView;
 import cn.edu.qhucraft.common.PageResult;
 import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.CategoryWrite;
+import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.ImageOrder;
 import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.ProductCreate;
 import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.ProductWrite;
 import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.SkuWrite;
@@ -52,6 +53,15 @@ public interface AdminCatalogService {
 
     /** 校验并保存商品图片，返回站点相对 URL。 */
     ImageView uploadImage(long productId, MultipartFile file);
+
+    /** 替换指定图片内容，保留图片 id 与排序位置。 */
+    ImageView replaceImage(long productId, long imageId, MultipartFile file);
+
+    /** 删除指定图片并重排剩余图片；受管目录文件在事务提交后清理。 */
+    void deleteImage(long productId, long imageId);
+
+    /** 按完整图片 id 列表重排；第一项为封面。 */
+    List<AdminCatalogViews.AdminImageView> reorderImages(long productId, ImageOrder request);
 
     /** 更新分类，防止父子环路。 */
     CategoryView updateCategory(long id, CategoryWrite request);

@@ -13,6 +13,7 @@
     <p class="subtitle">价格由后台定价维护；库存只能通过库存调整变更，不接受表单直接覆盖</p>
 </header>
 <main>
+    <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
     <!-- 商品元数据：新建含初始 SKU；编辑仅元数据 -->
     <section class="card">
         <h2>基本信息</h2>
@@ -102,6 +103,20 @@
                 </tbody>
             </table>
 
+            <form id="stock-form" class="inline-panel" hidden>
+                <input type="hidden" id="stock-sku-id">
+                <h3 id="stock-title">调整库存</h3>
+                <div class="filter-row">
+                    <label for="stock-delta">增减量（正数入库、负数出库）</label>
+                    <input id="stock-delta" type="number" min="-100000" max="100000" step="1" required>
+                    <label for="stock-reason">调整原因</label>
+                    <input id="stock-reason" maxlength="200" value="后台手动调整" required>
+                    <button type="submit" class="btn">确认调整</button>
+                    <button type="button" class="btn secondary" id="stock-cancel">取消</button>
+                </div>
+                <p class="muted">库存调整后不能为负，原因会记入应用审计日志。</p>
+            </form>
+
             <h3 id="sku-form-title">新增款式</h3>
             <form id="sku-form">
                 <input type="hidden" id="sku-id">
@@ -127,15 +142,30 @@
 
         <section class="card">
             <h2>商品图片</h2>
-            <div class="image-grid">
-                <img class="product-image" th:each="url : ${detail.images}" th:src="${url}" alt="商品图">
+            <p class="muted">第一张为封面，可调整顺序、替换或删除；最多 8 张。</p>
+            <div class="image-grid" id="image-list">
+                <figure class="image-card" th:each="img,iter : ${detail.imageItems}"
+                        th:attr="data-id=${img.id},data-url=${img.imageUrl}">
+                    <span class="badge" th:if="${iter.first}">封面</span>
+                    <img class="product-image" th:src="${img.imageUrl}" alt="商品图">
+                    <figcaption th:text="'图片 #' + ${img.id}">图片</figcaption>
+                    <div class="image-actions">
+                        <button type="button" class="link-btn" data-image-action="cover" th:disabled="${iter.first}">设为封面</button>
+                        <button type="button" class="link-btn" data-image-action="left" th:disabled="${iter.first}">前移</button>
+                        <button type="button" class="link-btn" data-image-action="right" th:disabled="${iter.last}">后移</button>
+                        <button type="button" class="link-btn" data-image-action="replace">替换</button>
+                        <button type="button" class="link-btn danger" data-image-action="delete">删除</button>
+                    </div>
+                    <input type="file" data-replace-file hidden accept="image/jpeg,image/png,image/webp,image/gif">
+                </figure>
             </div>
-            <p class="muted" th:if="${detail.images.isEmpty()}">暂无图片。</p>
+            <p class="muted" th:if="${detail.imageItems.isEmpty()}">暂无图片，上传后第一张自动成为封面。</p>
             <form id="image-form" class="action-bar">
+                <label for="image-file">新增图片</label>
                 <input type="file" id="image-file" accept="image/jpeg,image/png,image/webp,image/gif" required>
                 <button type="submit" class="btn">上传图片</button>
             </form>
-            <p class="muted">仅支持 jpg/jpeg/png/webp/gif，单张不超过 2MB。</p>
+            <p class="muted">支持 jpg/jpeg/png/webp/gif，单张不超过 2MB、4000 万像素；服务端会完整解码验证。</p>
         </section>
     </th:block>
 </main>
@@ -144,6 +174,29 @@
 <script th:src="@{/js/api.js}"></script>
 <script th:inline="javascript">
     const productId = /*[[${detail != null ? detail.id : null}]]*/ null;
+    const formStatus = document.getElementById('form-status');
+
+    function showError(message) {
+        formStatus.textContent = message;
+        formStatus.className = 'form-status error';
+        formStatus.scrollIntoView({ block: 'nearest' });
+    }
+
+    function showSuccess(message) {
+        formStatus.textContent = message;
+        formStatus.className = 'form-status success';
+    }
+
+    async function runAction(button, action) {
+        if (button) button.disabled = true;
+        formStatus.textContent = '';
+        try {
+            await action();
+        } catch (err) {
+            showError(err.message);
+            if (button) button.disabled = false;
+        }
+    }
 
     async function request(url, method, body, isForm) {
         const token = await window.mallApi.fetchCsrf();
@@ -200,7 +253,7 @@
                 location.reload();
             }
         } catch (err) {
-            alert(err.message);
+            showError(err.message);
         }
     });
 
@@ -213,7 +266,7 @@
                         { status: btn.getAttribute('data-status') });
                     location.reload();
                 } catch (err) {
-                    alert(err.message);
+                    showError(err.message);
                 }
             });
         });
@@ -273,41 +326,103 @@
                 }
                 location.reload();
             } catch (err) {
-                alert(err.message);
+                showError(err.message);
             }
         });
 
-        // 库存调整
+        // 库存调整：使用内联表单，保留 SKU 上下文并校验整数输入
+        const stockForm = document.getElementById('stock-form');
         document.querySelectorAll('[data-action="adjust-stock"]').forEach(function (btn) {
-            btn.addEventListener('click', async function () {
-                const skuId = btn.closest('tr').getAttribute('data-id');
-                const delta = prompt('输入库存增减量（正数入库、负数出库，调整后不能为负）：');
-                if (delta === null) return;
-                const reason = prompt('调整原因（记入审计日志）：', '后台手动调整');
-                if (reason === null) return;
-                try {
-                    await request('/api/v1/admin/skus/' + skuId + '/stock-adjustments', 'POST',
-                        { delta: Number(delta), reason: reason });
-                    location.reload();
-                } catch (err) {
-                    alert(err.message);
-                }
+            btn.addEventListener('click', function () {
+                const row = btn.closest('tr');
+                document.getElementById('stock-sku-id').value = row.getAttribute('data-id');
+                document.getElementById('stock-title').textContent = '调整库存：' + row.getAttribute('data-sku-code')
+                    + '（当前 ' + row.children[7].textContent + '）';
+                document.getElementById('stock-delta').value = '';
+                stockForm.hidden = false;
+                stockForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                document.getElementById('stock-delta').focus();
+            });
+        });
+        document.getElementById('stock-cancel').addEventListener('click', function () {
+            stockForm.hidden = true;
+        });
+        stockForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const submit = stockForm.querySelector('[type="submit"]');
+            await runAction(submit, async function () {
+                const skuId = document.getElementById('stock-sku-id').value;
+                await request('/api/v1/admin/skus/' + skuId + '/stock-adjustments', 'POST', {
+                    delta: Number(document.getElementById('stock-delta').value),
+                    reason: document.getElementById('stock-reason').value.trim()
+                });
+                showSuccess('库存调整成功，正在刷新…');
+                location.reload();
             });
         });
 
-        // 图片上传
+        // 图片上传、替换、删除与封面排序
         document.getElementById('image-form').addEventListener('submit', async function (e) {
             e.preventDefault();
             const file = document.getElementById('image-file').files[0];
             if (!file) return;
             const fd = new FormData();
             fd.append('file', file);
-            try {
+            await runAction(e.target.querySelector('[type="submit"]'), async function () {
                 await request('/api/v1/admin/products/' + productId + '/images', 'POST', fd, true);
+                showSuccess('图片上传成功，正在刷新…');
                 location.reload();
-            } catch (err) {
-                alert(err.message);
-            }
+            });
+        });
+
+        async function saveImageOrder(ids, button) {
+            await runAction(button, async function () {
+                await request('/api/v1/admin/products/' + productId + '/images/order', 'PUT', { imageIds: ids });
+                showSuccess('图片顺序已保存，正在刷新…');
+                location.reload();
+            });
+        }
+
+        document.querySelectorAll('[data-image-action]').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+                const card = btn.closest('.image-card');
+                const imageId = card.getAttribute('data-id');
+                const action = btn.getAttribute('data-image-action');
+                if (action === 'replace') {
+                    card.querySelector('[data-replace-file]').click();
+                    return;
+                }
+                if (action === 'delete') {
+                    if (!window.confirm('确定删除这张图片吗？删除后无法恢复。')) return;
+                    await runAction(btn, async function () {
+                        await request('/api/v1/admin/products/' + productId + '/images/' + imageId, 'DELETE');
+                        showSuccess('图片已删除，正在刷新…');
+                        location.reload();
+                    });
+                    return;
+                }
+                const cards = Array.from(document.querySelectorAll('#image-list .image-card'));
+                const index = cards.indexOf(card);
+                if (action === 'cover') cards.splice(index, 1), cards.unshift(card);
+                if (action === 'left' && index > 0) cards.splice(index - 1, 0, cards.splice(index, 1)[0]);
+                if (action === 'right' && index < cards.length - 1) cards.splice(index + 1, 0, cards.splice(index, 1)[0]);
+                await saveImageOrder(cards.map(item => Number(item.getAttribute('data-id'))), btn);
+            });
+        });
+
+        document.querySelectorAll('[data-replace-file]').forEach(function (input) {
+            input.addEventListener('change', async function () {
+                if (!input.files[0]) return;
+                const card = input.closest('.image-card');
+                const fd = new FormData();
+                fd.append('file', input.files[0]);
+                await runAction(card.querySelector('[data-image-action="replace"]'), async function () {
+                    await request('/api/v1/admin/products/' + productId + '/images/'
+                        + card.getAttribute('data-id'), 'PUT', fd, true);
+                    showSuccess('图片已替换，正在刷新…');
+                    location.reload();
+                });
+            });
         });
     }
 </script>

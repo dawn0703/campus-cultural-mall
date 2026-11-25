@@ -31,4 +31,12 @@
 - 并发死锁处理：并发首次插入同一唯一键时 InnoDB 会仲裁死锁，已将购物车事务逻辑抽到 `CartTxService`，`CartServiceImpl.add` 在事务边界外对 `ConcurrencyFailureException`（死锁/锁等待）做有限次重试（3 次、退避 20ms），业务校验类异常不重试。
 - 验证：连库 19 项 IT 全绿；默认 `mvn verify` 29 项 scaffold 全绿；核对种子未被污染（购物车 3、收藏 3、SKU 1031 库存 15）。
 
+## 复查改进（2026-11-26）
+
+- 图片：引入 TwelveMonkeys ImageIO WebP 解码器，JPEG/PNG/GIF/WebP 均完整解码并限制 2MB、4000 万像素；新增图片替换、删除、完整顺序校验与封面排序，每个商品最多 8 张。替换/删除后仅清理无引用的受管文件，物理删除在事务提交后执行。
+- 后台体验：商品编辑页增加图片卡片、封面标识、前移/后移、替换和删除；库存调整改为带 SKU 上下文的内联表单，错误使用 `aria-live` 页面提示，提交期间禁用按钮。
+- 测试：原 19 项种子依赖测试改为独立 `campus_test_*` 数据库与随机夹具，统一命名为 `*Test` 纳入默认 verify；新增 WebP 与图片管理 2 项，共 21 项。每项测试按 id 清理自己的用户、商品和分类，不清空共享表。
+- 验证：独立 `campus_test_wrh` 数据库执行完整 `mvn verify`，154 项、0 失败、0 错误、0 跳过。
+- 库存流水表：本轮不改历史 DDL。若课程需要台账，另提有序迁移（建议 `stock_ledger`：id、sku_id、delta、before_stock、after_stock、reason、actor_id、order_id、created_at；库存更新与流水写入必须同事务，并明确订单扣减/归还和后台调整的来源类型）。
+
 完成后补对应Service、Mapper、页面和测试，更新docs/FEATURE_STATUS.md，通过PR合并。不要把501改成无实际数据库操作的成功响应。
