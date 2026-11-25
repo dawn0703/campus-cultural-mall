@@ -1,6 +1,7 @@
 package cn.edu.qhucraft.catalog;
 
 import cn.edu.qhucraft.catalog.application.AdminCatalogService;
+import cn.edu.qhucraft.catalog.application.AdminCatalogViews;
 import cn.edu.qhucraft.catalog.application.CatalogDtos.ProductDetail;
 import cn.edu.qhucraft.catalog.application.CatalogDtos.SkuView;
 import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.ProductCreate;
@@ -54,6 +55,17 @@ class AdminCatalogServiceIT {
         assertTrue(createdSku.id() > 0, "初始 SKU 主键应回写真实自增 id");
         assertEquals("IT-NEW-001", createdSku.skuCode());
         assertEquals(0, createdSku.stock());
+    }
+
+    @Test
+    void getProductReturnsAllSkusIncludingDisabled() {
+        AdminCatalogViews.AdminProductDetail detail = adminCatalogService.getProduct(103L);
+
+        assertEquals(103L, detail.id());
+        assertEquals("ON_SALE", detail.status());
+        assertEquals(3, detail.skus().size(), "后台详情应包含禁用 SKU");
+        assertTrue(detail.skus().stream().anyMatch(s -> "DISABLED".equals(s.status())));
+        assertTrue(detail.skus().stream().allMatch(s -> s.id() != null && s.id() > 0));
     }
 
     @Test

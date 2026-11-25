@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${detail == null} ? '新建商品 · 后台' : '编辑商品 · 后台'">商品编辑</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/catalog.css}">
+</head>
+<body>
+<header class="site-header">
+    <h1 th:text="${detail == null} ? '新建商品' : '编辑商品 #' + ${detail.id}">商品编辑</h1>
+    <p class="subtitle">价格由后台定价维护；库存只能通过库存调整变更，不接受表单直接覆盖</p>
+</header>
+<main>
+    <!-- 商品元数据：新建含初始 SKU；编辑仅元数据 -->
+    <section class="card">
+        <h2>基本信息</h2>
+        <form id="product-form">
+            <div class="filter-row">
+                <label for="name">商品名称</label>
+                <input id="name" required maxlength="120" th:value="${detail != null ? detail.name : ''}">
+
+                <label for="categoryId">分类</label>
+                <select id="categoryId" required>
+                    <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+                            th:selected="${detail != null and detail.categoryId == c.id}"></option>
+                </select>
+
+                <label for="formId">形式</label>
+                <select id="formId" required>
+                    <option th:each="f : ${forms}" th:value="${f.id}" th:text="${f.name}"
+                            th:selected="${detail != null and detail.formId == f.id}"></option>
+                </select>
+            </div>
+            <p>
+                <label for="description">描述</label><br>
+                <textarea id="description" rows="3" cols="60" maxlength="2000"
+                          th:text="${detail != null ? detail.description : ''}"></textarea>
+            </p>
+
+            <fieldset th:if="${detail == null}">
+                <legend>初始款式（创建后库存为 0，请再用库存调整入库）</legend>
+                <div class="filter-row">
+                    <input id="new-skuCode" placeholder="SKU 编码" required maxlength="64">
+                    <input id="new-variantCode" placeholder="规格编码" required maxlength="40">
+                    <input id="new-specLabel" placeholder="规格名称" required maxlength="120">
+                    <input id="new-color" placeholder="颜色" maxlength="40">
+                    <input id="new-sizeLabel" placeholder="尺寸" maxlength="40">
+                    <input id="new-capacityMl" type="number" min="1" max="65535" placeholder="容量ml(可空)">
+                    <input id="new-price" type="number" step="0.01" min="0.01" placeholder="售价" required>
+                    <select id="new-status">
+                        <option value="ACTIVE">启用</option>
+                        <option value="DISABLED">禁用</option>
+                    </select>
+                </div>
+            </fieldset>
+
+            <p class="action-bar">
+                <button type="submit" class="btn" th:text="${detail == null} ? '创建商品' : '保存基本信息'">保存</button>
+                <a class="btn secondary" th:href="@{/admin/products}">返回列表</a>
+            </p>
+        </form>
+    </section>
+
+    <!-- 编辑模式：状态、SKU、库存、图片 -->
+    <th:block th:if="${detail != null}">
+        <section class="card">
+            <h2>上下架状态</h2>
+            <p>当前状态：<span class="badge" th:text="${detail.status}">状态</span></p>
+            <div class="action-bar">
+                <button class="btn" data-status="ON_SALE">上架</button>
+                <button class="btn secondary" data-status="OFF_SALE">下架</button>
+                <button class="btn secondary" data-status="DRAFT">转为草稿</button>
+            </div>
+            <p class="muted">上架前需至少一个启用款式，否则后端会拒绝。</p>
+        </section>
+
+        <section class="card">
+            <h2>款式（SKU）</h2>
+            <table class="sku-table">
+                <thead>
+                <tr><th>ID</th><th>编码</th><th>规格</th><th>颜色</th><th>尺寸</th><th>容量</th><th>售价</th><th>库存</th><th>状态</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${detail.skus}"
+                    th:attr="data-id=${s.id},data-sku-code=${s.skuCode},data-variant=${s.variantCode},data-spec=${s.specLabel},data-color=${s.color},data-size=${s.sizeLabel},data-capacity=${s.capacityMl},data-price=${s.price},data-status=${s.status}">
+                    <td th:text="${s.id}">1</td>
+                    <td th:text="${s.skuCode}">编码</td>
+                    <td th:text="${s.specLabel}">规格</td>
+                    <td th:text="${s.color} ?: '—'">颜色</td>
+                    <td th:text="${s.sizeLabel} ?: '—'">尺寸</td>
+                    <td th:text="${s.capacityMl != null ? s.capacityMl + 'ml' : '—'}">容量</td>
+                    <td class="price" th:text="'¥' + ${s.price}">¥0.00</td>
+                    <td th:text="${s.stock}">0</td>
+                    <td><span class="badge" th:text="${s.status == 'ACTIVE' ? '启用' : '禁用'}">状态</span></td>
+                    <td>
+                        <button class="link-btn" data-action="edit-sku">编辑</button>
+                        <button class="link-btn" data-action="adjust-stock">调整库存</button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <h3 id="sku-form-title">新增款式</h3>
+            <form id="sku-form">
+                <input type="hidden" id="sku-id">
+                <div class="filter-row">
+                    <input id="sku-skuCode" placeholder="SKU 编码" required maxlength="64">
+                    <input id="sku-variantCode" placeholder="规格编码" required maxlength="40">
+                    <input id="sku-specLabel" placeholder="规格名称" required maxlength="120">
+                    <input id="sku-color" placeholder="颜色" maxlength="40">
+                    <input id="sku-sizeLabel" placeholder="尺寸" maxlength="40">
+                    <input id="sku-capacityMl" type="number" min="1" max="65535" placeholder="容量ml(可空)">
+                    <input id="sku-price" type="number" step="0.01" min="0.01" placeholder="售价" required>
+                    <select id="sku-status">
+                        <option value="ACTIVE">启用</option>
+                        <option value="DISABLED">禁用</option>
+                    </select>
+                </div>
+                <p class="action-bar">
+                    <button type="submit" class="btn" id="sku-submit">新增款式</button>
+                    <button type="button" class="btn secondary" id="sku-cancel" style="display:none">取消编辑</button>
+                </p>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>商品图片</h2>
+            <div class="image-grid">
+                <img class="product-image" th:each="url : ${detail.images}" th:src="${url}" alt="商品图">
+            </div>
+            <p class="muted" th:if="${detail.images.isEmpty()}">暂无图片。</p>
+            <form id="image-form" class="action-bar">
+                <input type="file" id="image-file" accept="image/jpeg,image/png,image/webp,image/gif" required>
+                <button type="submit" class="btn">上传图片</button>
+            </form>
+            <p class="muted">仅支持 jpg/jpeg/png/webp/gif，单张不超过 2MB。</p>
+        </section>
+    </th:block>
+</main>
+<footer class="site-footer">后台商品与款式库存由 WRH 模块维护。</footer>
+
+<script th:inline="javascript">
+    const productId = /*[[${detail != null ? detail.id : null}]]*/ null;
+
+    function csrfToken() {
+        const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    async function request(url, method, body, isForm) {
+        const opts = { method: method, headers: { 'X-XSRF-TOKEN': csrfToken() } };
+        if (body && !isForm) {
+            opts.headers['Content-Type'] = 'application/json';
+            opts.body = JSON.stringify(body);
+        } else if (body) {
+            opts.body = body;
+        }
+        const res = await fetch(url, opts);
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+            throw new Error(data && data.message ? data.message : ('请求失败 ' + res.status));
+        }
+        return data;
+    }
+
+    function numOrNull(id) {
+        const v = document.getElementById(id).value;
+        return v === '' ? null : Number(v);
+    }
+
+    function strOrNull(id) {
+        const v = document.getElementById(id).value.trim();
+        return v === '' ? null : v;
+    }
+
+    // 商品基本信息：新建含初始 SKU，编辑仅元数据
+    document.getElementById('product-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const product = {
+            name: document.getElementById('name').value.trim(),
+            categoryId: Number(document.getElementById('categoryId').value),
+            formId: Number(document.getElementById('formId').value),
+            description: document.getElementById('description').value
+        };
+        try {
+            if (productId === null) {
+                const initialSku = {
+                    skuCode: document.getElementById('new-skuCode').value.trim(),
+                    variantCode: document.getElementById('new-variantCode').value.trim(),
+                    specLabel: document.getElementById('new-specLabel').value.trim(),
+                    color: strOrNull('new-color'),
+                    sizeLabel: strOrNull('new-sizeLabel'),
+                    capacityMl: numOrNull('new-capacityMl'),
+                    price: document.getElementById('new-price').value,
+                    status: document.getElementById('new-status').value
+                };
+                const res = await request('/api/v1/admin/products', 'POST', { product, initialSku, imageUrls: [] });
+                location.href = '/admin/products/' + res.data.product.id + '/edit';
+            } else {
+                await request('/api/v1/admin/products/' + productId, 'PUT', product);
+                location.reload();
+            }
+        } catch (err) {
+            alert(err.message);
+        }
+    });
+
+    if (productId !== null) {
+        // 上下架
+        document.querySelectorAll('[data-status]').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+                try {
+                    await request('/api/v1/admin/products/' + productId + '/status', 'PATCH',
+                        { status: btn.getAttribute('data-status') });
+                    location.reload();
+                } catch (err) {
+                    alert(err.message);
+                }
+            });
+        });
+
+        // SKU 编辑/新增
+        const skuForm = document.getElementById('sku-form');
+        const skuCancel = document.getElementById('sku-cancel');
+        const skuSubmit = document.getElementById('sku-submit');
+        const skuTitle = document.getElementById('sku-form-title');
+
+        function resetSkuForm() {
+            skuForm.reset();
+            document.getElementById('sku-id').value = '';
+            skuTitle.textContent = '新增款式';
+            skuSubmit.textContent = '新增款式';
+            skuCancel.style.display = 'none';
+        }
+
+        skuCancel.addEventListener('click', resetSkuForm);
+
+        document.querySelectorAll('[data-action="edit-sku"]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const row = btn.closest('tr');
+                document.getElementById('sku-id').value = row.getAttribute('data-id');
+                document.getElementById('sku-skuCode').value = row.getAttribute('data-sku-code');
+                document.getElementById('sku-variantCode').value = row.getAttribute('data-variant');
+                document.getElementById('sku-specLabel').value = row.getAttribute('data-spec');
+                document.getElementById('sku-color').value = row.getAttribute('data-color') || '';
+                document.getElementById('sku-sizeLabel').value = row.getAttribute('data-size') || '';
+                document.getElementById('sku-capacityMl').value = row.getAttribute('data-capacity') || '';
+                document.getElementById('sku-price').value = row.getAttribute('data-price');
+                document.getElementById('sku-status').value = row.getAttribute('data-status');
+                skuTitle.textContent = '编辑款式 #' + row.getAttribute('data-id');
+                skuSubmit.textContent = '保存款式';
+                skuCancel.style.display = 'inline-block';
+            });
+        });
+
+        skuForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const skuId = document.getElementById('sku-id').value;
+            const body = {
+                skuCode: document.getElementById('sku-skuCode').value.trim(),
+                variantCode: document.getElementById('sku-variantCode').value.trim(),
+                specLabel: document.getElementById('sku-specLabel').value.trim(),
+                color: strOrNull('sku-color'),
+                sizeLabel: strOrNull('sku-sizeLabel'),
+                capacityMl: numOrNull('sku-capacityMl'),
+                price: document.getElementById('sku-price').value,
+                status: document.getElementById('sku-status').value
+            };
+            try {
+                if (skuId === '') {
+                    await request('/api/v1/admin/products/' + productId + '/skus', 'POST', body);
+                } else {
+                    await request('/api/v1/admin/skus/' + skuId, 'PATCH', body);
+                }
+                location.reload();
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+
+        // 库存调整
+        document.querySelectorAll('[data-action="adjust-stock"]').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+                const skuId = btn.closest('tr').getAttribute('data-id');
+                const delta = prompt('输入库存增减量（正数入库、负数出库，调整后不能为负）：');
+                if (delta === null) return;
+                const reason = prompt('调整原因（记入审计日志）：', '后台手动调整');
+                if (reason === null) return;
+                try {
+                    await request('/api/v1/admin/skus/' + skuId + '/stock-adjustments', 'POST',
+                        { delta: Number(delta), reason: reason });
+                    location.reload();
+                } catch (err) {
+                    alert(err.message);
+                }
+            });
+        });
+
+        // 图片上传
+        document.getElementById('image-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const file = document.getElementById('image-file').files[0];
+            if (!file) return;
+            const fd = new FormData();
+            fd.append('file', file);
+            try {
+                await request('/api/v1/admin/products/' + productId + '/images', 'POST', fd, true);
+                location.reload();
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+    }
+</script>
+</body>
+</html>

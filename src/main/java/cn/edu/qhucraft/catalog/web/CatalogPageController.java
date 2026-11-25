@@ -128,6 +128,33 @@ public class CatalogPageController {
         return "catalog/admin-products";
     }
 
+    @GetMapping("/admin/products/new")
+    public String adminProductNew(Model model) {
+        AdminCatalogService admin = adminServiceProvider.getIfAvailable();
+        if (admin == null) {
+            return module(model, "后台商品管理（开发模块）",
+                    List.of("商品创建", "初始 SKU", "图片上传"),
+                    List.of("POST /api/v1/admin/products"));
+        }
+        model.addAttribute("categories", serviceProvider.getIfAvailable().listCategories(false));
+        model.addAttribute("forms", serviceProvider.getIfAvailable().listForms());
+        return "catalog/admin-product-edit";
+    }
+
+    @GetMapping("/admin/products/{id}/edit")
+    public String adminProductEdit(@PathVariable long id, Model model) {
+        AdminCatalogService admin = adminServiceProvider.getIfAvailable();
+        if (admin == null) {
+            return module(model, "后台商品管理（开发模块）",
+                    List.of("商品更新", "上下架", "SKU 管理", "库存调整", "图片上传"),
+                    List.of("PUT /api/v1/admin/products/{id}", "PATCH /api/v1/admin/products/{id}/status"));
+        }
+        model.addAttribute("detail", admin.getProduct(id));
+        model.addAttribute("categories", serviceProvider.getIfAvailable().listCategories(false));
+        model.addAttribute("forms", serviceProvider.getIfAvailable().listForms());
+        return "catalog/admin-product-edit";
+    }
+
     private String module(Model model, String title, List<String> features, List<String> endpoints) {
         model.addAttribute("title", title);
         model.addAttribute("owner", OWNER);

@@ -28,6 +28,7 @@
                 </select>
 
                 <button type="submit" class="btn">筛选</button>
+                <a class="btn secondary" th:href="@{/admin/products/new}">新建商品</a>
             </div>
         </form>
     </section>
@@ -71,7 +72,10 @@
                     <td th:text="${item.skuCount}">0</td>
                     <td class="price" th:if="${item.minPrice != null}" th:text="'¥' + ${item.minPrice}">¥0.00</td>
                     <td class="muted" th:unless="${item.minPrice}">价格待上架</td>
-                    <td><a th:href="@{/products/{id}(id=${item.id})}">查看详情</a></td>
+                    <td>
+                        <a th:href="@{/admin/products/{id}/edit(id=${item.id})}">编辑</a>
+                        <a th:href="@{/products/{id}(id=${item.id})}">查看详情</a>
+                    </td>
                 </tr>
                 </tbody>
             </table>

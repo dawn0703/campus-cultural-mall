@@ -1,6 +1,7 @@
 package cn.edu.qhucraft.catalog.application.impl;
 
 import cn.edu.qhucraft.catalog.application.AdminCatalogService;
+import cn.edu.qhucraft.catalog.application.AdminCatalogViews;
 import cn.edu.qhucraft.catalog.application.AdminCatalogViews.AdminProductView;
 import cn.edu.qhucraft.catalog.application.AdminCatalogViews.AdminStatusView;
 import cn.edu.qhucraft.catalog.application.AdminCatalogViews.ImageView;
@@ -264,6 +265,24 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
         }
         categoryMapper.updateCategory(id, parentId, request.name(), request.code());
         return new CategoryView(id, parentId, request.name(), request.code());
+    }
+
+    @Override
+    public AdminCatalogViews.AdminProductDetail getProduct(long id) {
+        ProductDetailRow product = requireProduct(id);
+        List<AdminCatalogViews.AdminSkuView> skus = skuMapper.listByProduct(id).stream()
+                .map(AdminCatalogServiceImpl::toAdminSkuView)
+                .toList();
+        List<String> images = imageMapper.listByProduct(id).stream().map(ImageRow::imageUrl).toList();
+        return new AdminCatalogViews.AdminProductDetail(product.id(), product.name(), product.description(),
+                product.status(), product.categoryId(), product.formId(), skus, images);
+    }
+
+    private static AdminCatalogViews.AdminSkuView toAdminSkuView(SkuRow sku) {
+        return new AdminCatalogViews.AdminSkuView(sku.id(), sku.skuCode(), sku.variantCode(),
+                sku.specLabel(), sku.color(), sku.sizeLabel(), sku.capacityMl(),
+                sku.price() == null ? null : money(sku.price()),
+                sku.stock() == null ? 0 : sku.stock(), sku.status());
     }
 
     private ProductDetail buildDetail(long productId) {

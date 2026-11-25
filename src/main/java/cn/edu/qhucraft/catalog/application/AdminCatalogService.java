@@ -27,6 +27,9 @@ public interface AdminCatalogService {
     /** 后台商品分页列表；keyword 模糊名称，status 可选筛选。 */
     PageResult<AdminProductView> listProducts(int page, int size, String keyword, String status);
 
+    /** 后台编辑用商品详情，不限上下架状态，含全部 SKU 与图片。 */
+    AdminCatalogViews.AdminProductDetail getProduct(long id);
+
     /** 同事务创建商品、首个 SKU（初始库存 0）与图片记录。 */
     ProductDetail createProduct(ProductCreate request);
 
