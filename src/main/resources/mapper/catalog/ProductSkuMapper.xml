@@ -88,15 +88,24 @@
         </if>
     </select>
 
-    <select id="lockProductsBySkuIds" resultType="java.lang.Long">
-        SELECT DISTINCT p.id
-        FROM product p
-        JOIN product_sku s ON s.product_id = p.id
-        WHERE s.id IN
+    <select id="resolveProductIdsBySkuIds" resultType="java.lang.Long">
+        SELECT DISTINCT product_id
+        FROM product_sku
+        WHERE id IN
         <foreach collection="skuIds" item="sid" open="(" separator="," close=")">
             #{sid}
         </foreach>
-        ORDER BY p.id
+        ORDER BY product_id
+    </select>
+
+    <select id="lockProductsByIds" resultType="java.lang.Long">
+        SELECT id
+        FROM product
+        WHERE id IN
+        <foreach collection="productIds" item="pid" open="(" separator="," close=")">
+            #{pid}
+        </foreach>
+        ORDER BY id
         FOR UPDATE
     </select>
 
@@ -118,11 +127,13 @@
     </select>
 
     <update id="deductStock">
-        UPDATE product_sku
-        SET stock = stock - #{quantity}
-        WHERE id = #{id}
-          AND status = 'ACTIVE'
-          AND stock &gt;= #{quantity}
+        UPDATE product_sku s
+        JOIN product p ON p.id = s.product_id
+        SET s.stock = s.stock - #{quantity}
+        WHERE s.id = #{id}
+          AND s.status = 'ACTIVE'
+          AND s.stock &gt;= #{quantity}
+          AND p.status = 'ON_SALE'
     </update>
 
     <update id="restoreStock">
@@ -131,4 +142,14 @@
         WHERE id = #{id}
     </update>
 
+
+    <select id="lockProductsBySkuIds" resultType="java.lang.Long">
+        SELECT id FROM product WHERE id IN (SELECT product_id FROM product_sku WHERE id IN
+        <foreach collection="skuIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>) ORDER BY id FOR UPDATE
+    </select>
+    <select id="lockProductById" resultType="java.lang.Long">SELECT id FROM product WHERE id=#{id} FOR UPDATE</select>
+    <select id="lockSkuById" resultType="cn.edu.qhucraft.catalog.persistence.row.SkuRow">
+        SELECT <include refid="skuColumns"/> FROM product_sku WHERE id=#{id} FOR UPDATE
+    </select>
+    <select id="currentProductStatus" resultType="java.lang.String">SELECT status FROM product WHERE id=#{id} FOR SHARE</select>
 </mapper>

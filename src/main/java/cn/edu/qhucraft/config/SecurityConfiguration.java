@@ -74,13 +74,13 @@ public class SecurityConfiguration {
                 .authenticationEntryPoint((req, res, ex) -> writeJson(res, objectMapper, HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Authentication required"))
                 .accessDeniedHandler((req, res, ex) -> writeJson(res, objectMapper, HttpStatus.FORBIDDEN, "FORBIDDEN", "Access denied")))
             .authorizeHttpRequests(a -> a
-                .requestMatchers(HttpMethod.GET, "/", "/login", "/register", "/css/**", "/js/**", "/products/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/", "/login", "/register", "/css/**", "/js/**", "/media/**", "/products/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/csrf", "/api/v1/categories", "/api/v1/product-forms", "/api/v1/products/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                 .requestMatchers("/api/v1/auth/me", "/api/v1/auth/logout").authenticated()
                 .requestMatchers("/api/v1/admin/products/**", "/api/v1/admin/skus/**", "/api/v1/admin/categories/**",
                         "/api/v1/admin/pickup-points/**", "/api/v1/admin/pickup-slots/**").hasRole("ADMIN")
-                .requestMatchers("/admin/products/**", "/admin/pickup-points/**").hasRole("ADMIN")
+                .requestMatchers("/admin/products/**", "/admin/categories/**", "/admin/pickup-points/**").hasRole("ADMIN")
                 .requestMatchers("/api/v1/admin/**", "/admin/**").hasAnyRole("ADMIN", "STAFF")
                 .requestMatchers("/api/v1/cart/**", "/api/v1/favorites/**", "/api/v1/orders/**", "/api/v1/checkout/**").hasRole("MEMBER")
                 .requestMatchers("/cart", "/favorites", "/orders/**", "/checkout").hasRole("MEMBER")

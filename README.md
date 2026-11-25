@@ -4,7 +4,7 @@
 
 Zhang（队长）、WRH、MZC 三人课程项目。商品栏目为“校园文创”和“青海本地特色文创”，第一版规划商品款式库存、购物车、收藏、下单、本人订单、自提预约与核销，采用自提时线下付款。
 
-**当前分支已实现Zhang的认证、本人订单查询和订单事务协调代码。** mysql模式可以注册登录、退出并查询本人订单；写订单仍需WRH的库存/购物车和MZC的自提/预约适配器，依赖缺失时返回501。没有默认管理员、假商品或假订单。默认scaffold模式继续可无数据库启动，业务接口保留501。详见[Zhang实现与队友对接](design/06-Zhang实现与队友对接.md)。
+**当前分支已实现Zhang的认证、本人订单查询和订单事务协调代码。** mysql模式可以注册登录、退出并查询本人订单；WRH商品、库存、购物车、收藏已合并并接入；写订单尚需MZC自提/预约生产适配器，缺失时返回501。没有默认管理员、假商品或假订单。默认scaffold模式继续可无数据库启动，业务接口保留501。详见[Zhang实现与队友对接](design/06-Zhang实现与队友对接.md)。
 
 ## 三人从这里接手
 
@@ -41,11 +41,11 @@ MySQL8.0.16以上；推荐小组统一8.0.44。先建自己电脑的空开发库
 mvn spring-boot:run -Dspring-boot.run.profiles=mysql
 ```
 
-`.env.example`只说明变量，不会被Spring自动加载。MySQL配置不会自动建表或填充账号；Zhang的认证/订单查询Mapper已实现，其余模块由各负责人继续完成。数据库账户授权/回收权限按[权限演示说明](database/permissions/README.md)准备。
+`.env.example`只说明变量，不会被Spring自动加载。MySQL配置不会自动建表或填充账号；Zhang的认证/订单查询Mapper已实现，WRH持久化与订单购物车适配器已接入，自提模块由MZC继续完成。数据库账户授权/回收权限按[权限演示说明](database/permissions/README.md)准备。
 
 ## 真实数据库测试
 
-本轮79项测试包含11项真实MySQL检查、18项订单协调测试。普通mvn verify在未配置数据库时跳过MySQL检查；完整验证须设置RUN_MYSQL_TESTS=true及DB_URL/DB_USERNAME/DB_PASSWORD，使用新建的campus_test_*独立库再运行mvn verify。测试会建表和写测试数据，禁止连接课程演示库或已有业务库。GitHub CI自动使用一次性MySQL服务；其密码仅供CI临时容器使用。
+最新测试包含真实MySQL认证/页面联调、订单契约生命周期与并发检查。具体数量和边界见docs/VALIDATION.md。普通mvn verify在未配置数据库时跳过MySQL检查；完整验证须设置RUN_MYSQL_TESTS=true及DB_URL/DB_USERNAME/DB_PASSWORD，使用新建的campus_test_*独立库再运行mvn verify。测试会建表和写测试数据，禁止连接课程演示库或已有业务库。GitHub CI自动使用一次性MySQL服务；其密码仅供CI临时容器使用。
 
 ## 文件入口
 
@@ -54,7 +54,7 @@ mvn spring-boot:run -Dspring-boot.run.profiles=mysql
 - [跨模块对接约定](design/05-跨模块对接约定.md) / [本轮实现与适配器要求](design/06-Zhang实现与队友对接.md)
 - [HTML设计看板](design/设计总览.html)，下载后浏览器打开
 - [验证记录](docs/VALIDATION.md) / [模型生成记录](docs/GENERATION.md)
-- [功能状态与验收](docs/FEATURE_STATUS.md)
+- [功能状态与验收](docs/FEATURE_STATUS.md) / [MZC接入与剩余联调](docs/INTEGRATION_HANDOFF.md)
 - `src/main/java/cn/edu/qhucraft`：按模块归属编写的代码框架
 - `database`：14表、分类字典及权限演示约定
 

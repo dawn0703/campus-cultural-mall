@@ -1,0 +1,522 @@
+
+
+
+校园文创商品订购与自提系统
+
+负责人：Zhang（真实姓名待填）
+
+学号：待填    班级：待填    组号：待填
+
+成员：Zhang、WRH、MZC（真实姓名与学号待填）
+
+整合版本：2026年11月25日
+
+状态：核心实现与契约测试已完成，自提生产联调待MZC提交
+
+本稿沿用教师模板的六章结构；组员身份信息、MZC实测截图与最终全流程结论需在提交前补齐。未完成内容不写成已完成。
+
+
+# 1 引言
+
+
+## 1.1 编写背景与目的
+
+本系统面向青海大学校园文创和青海本地特色文创的校内订购场景。用户在线选择商品与款式，加入购物车或收藏，预约校内地点自提；工作人员备货并在线下收款后核销。数据库设计重点是库存、时段容量、历史成交快照和角色数据范围的一致性。
+
+商品主题包含学校元素、高原动物与植物、三江源、民俗非遗以及绿色算力等；商品照片由组员后续提供，主题分类不要求复制参考商城源码。本稿服务于数据库课程设计复查与三人协作交接。
+
+
+## 1.2 术语说明
+
+术语 | 说明
+
+SKU | 同一商品中具有独立价格和库存的款式
+
+幂等键 | 同一用户重试同一请求时复用的UUID
+
+成交快照 | 下单时冻结的名称、规格、价格和地点时间
+
+核销 | 员工确认线下收款并完成实际自提交付
+
+端口 | 跨模块调用的应用层接口；不跨模块直接访问Mapper
+
+
+## 1.3 参考资料
+
+教师提供的2026数据库设计说明书模板；MySQL 8.0 Reference Manual（事务、锁、约束与索引）；Spring Security Reference（会话与CSRF）；MyBatis 3 Reference（参数绑定与Mapper）；newbee-ltd/newbee-mall用于商城业务理解，未复制其源码。正式版本与来源见仓库README及NOTICE。
+
+
+# 2 数据库设计
+
+
+## 2.1 需求分析设计
+
+普通成员浏览在售商品，维护本人购物车和收藏，提交订单、查询历史、在允许窗口内取消或改约。管理员维护分类、商品、SKU、库存与自提配置；核销员只管理分配地点的订单。所有身份从服务端会话取得，前端不得指定可信用户ID、成交价格或库存覆盖值。
+
+参与者 | 输入 | 处理与存储 | 输出
+
+成员 | 账号凭据、商品选择 | 认证与本人数据维护 | 登录结果、商品与购物车
+
+成员 | 购物车项、联系人、时段 | 订单事务协调写订单明细预约事件 | 订单号、历史金额与提货码
+
+管理员 | 元数据、库存增减原因 | 更新商品与SKU，条件调整库存 | 在售状态与当前库存
+
+员工 | 订单号或提货码、收款确认 | 所属点与时间窗口校验后核销 | 完成状态、经办人与收款记录
+
+数据流：浏览器 → Controller参数与权限检查 → 应用服务 → MyBatis参数化SQL → MySQL；下单由OrderCommands组合购物车、库存和容量端口，在同一事务写订单、明细、预约及事件。接口失败返回明确状态，未实现依赖返回501。
+
+
+## 2.2 概念结构设计
+
+图1 商品与用户选择实体关系
+
+分类以parent_id自关联构成两级结构；分类和形式分别与商品一对多，商品与SKU、图片均一对多。用户与SKU通过购物车形成多对多，用户与商品通过收藏形成多对多。购物车以(user_id,sku_id)唯一键合并同款，收藏以(user_id,product_id)为联合主键。图中未逐条绘制的分类、形式、图片和收藏关系由本段及外键字典补全。
+
+图2 订单与自提实体关系
+
+用户与订单一对多，订单与明细及事件一对多；一个订单对应一条当前预约，预约与时段多对一，时段与自提点多对一。事件同时关联操作者与改约前后时段；员工通过assigned_pickup_point_id关联所属地点。这些关系均以外键保护。
+
+
+## 2.3 逻辑结构设计
+
+实体转为14张关系表。业务标识使用独立主键或复合主键；除明确的历史快照和生成金额外，避免重复存储可由关联取得的属性。用户与商品及SKU拆分，消除非键属性对非键属性的依赖，主体结构按第三范式组织。快照是保存历史事实的有意冗余，不随当前商品修改回写；订单总额须在事务中与明细之和核对。
+
+
+### pickup_point 数据字典
+
+字段 | 数据类型 | 键及约束说明
+
+id | BIGINT UNSIGNED | 主键；非空；自增
+
+name | VARCHAR(80) | 非空
+
+address | VARCHAR(255) | 非空
+
+opening_note | VARCHAR(255) | 非空
+
+status | VARCHAR(16) | 非空
+
+created_at | DATETIME | 非空
+
+索引及约束名称：ck_point_status。完整表达式见database/001_schema.sql；外键分别指向字段名所示关联实体。
+
+
+### app_user 数据字典
+
+字段 | 数据类型 | 键及约束说明
+
+id | BIGINT UNSIGNED | 主键；非空；自增
+
+username | VARCHAR(64) | 非空
+
+password_hash | VARCHAR(100) | 非空；BCrypt散列，不存明文
+
+display_name | VARCHAR(64) | 非空
+
+role | VARCHAR(16) | 非空
+
+assigned_pickup_point_id | BIGINT UNSIGNED | 允许NULL，约束见DDL
+
+status | VARCHAR(16) | 非空
+
+created_at | DATETIME | 非空
+
+索引及约束名称：uk_user_username、fk_user_point、ck_user_role、ck_user_assignment、ck_user_status。完整表达式见database/001_schema.sql；外键分别指向字段名所示关联实体。
+
+
+### category 数据字典
+
+字段 | 数据类型 | 键及约束说明
+
+id | BIGINT UNSIGNED | 主键；非空；自增
+
+parent_id | BIGINT UNSIGNED | 允许NULL，约束见DDL
+
+code | VARCHAR(40) | 非空
+
+name | VARCHAR(50) | 非空
+
+sort_order | INT | 非空
+
+status | VARCHAR(16) | 非空
+
+索引及约束名称：uk_category_code、idx_category_parent_sort、fk_category_parent、ck_category_status。完整表达式见database/001_schema.sql；外键分别指向字段名所示关联实体。
+
+
+### product_form 数据字典
+
+字段 | 数据类型 | 键及约束说明
+
+id | BIGINT UNSIGNED | 主键；非空；自增
+
+code | VARCHAR(32) | 非空
+
+name | VARCHAR(40) | 非空
+
+sort_order | INT | 非空
+
+索引及约束名称：uk_form_code。完整表达式见database/001_schema.sql；外键分别指向字段名所示关联实体。
+
+
+### product 数据字典
+
+字段 | 数据类型 | 键及约束说明
+
+id | BIGINT UNSIGNED | 主键；非空；自增
+
+category_id | BIGINT UNSIGNED | 非空
+
+form_id | BIGINT UNSIGNED | 非空
+
+name | VARCHAR(120) | 非空
+
+description | TEXT | 允许NULL，约束见DDL
+
+status | VARCHAR(16) | 非空
+
+created_at | DATETIME | 非空
+
+updated_at | DATETIME | 非空
+
+索引及约束名称：idx_product_category_status、idx_product_form_status、idx_product_status_created、fk_product_category、fk_product_form、ck_product_status。完整表达式见database/001_schema.sql；外键分别指向字段名所示关联实体。
+
+
+### product_sku 数据字典
+
+字段 | 数据类型 | 键及约束说明
+
+id | BIGINT UNSIGNED | 主键；非空；自增
+
+product_id | BIGINT UNSIGNED | 非空
+
+sku_code | VARCHAR(64) | 非空
+
+variant_code | VARCHAR(40) | 非空
+
+spec_label | VARCHAR(120) | 非空
+
+color | VARCHAR(40) | 允许NULL，约束见DDL
+
+size_label | VARCHAR(40) | 允许NULL，约束见DDL
+
+capacity_ml | SMALLINT UNSIGNED | 允许NULL，约束见DDL
+
+price | DECIMAL(10,2) | 非空
+
+stock | INT | 非空；可售库存，提交订单时占用，取消时归还
+
+status | VARCHAR(16) | 非空
+
+updated_at | DATETIME | 非空
+
+索引及约束名称：uk_sku_code、uk_sku_product_variant、fk_sku_product、ck_sku_price、ck_sku_stock、ck_sku_capacity、ck_sku_status。完整表达式见database/001_schema.sql；外键分别指向字段名所示关联实体。
+
+
+### product_image 数据字典
+
+字段 | 数据类型 | 键及约束说明
+
+id | BIGINT UNSIGNED | 主键；非空；自增
+
+product_id | BIGINT UNSIGNED | 非空
+
+image_url | VARCHAR(512) | 非空；站点相对URL，不能是用户电脑的文件路径
+
+alt_text | VARCHAR(120) | 非空
+
+sort_order | INT | 非空
+
+索引及约束名称：uk_image_product_sort、fk_image_product、ck_image_sort。完整表达式见database/001_schema.sql；外键分别指向字段名所示关联实体。
+
+
+### cart_item 数据字典
+
+字段 | 数据类型 | 键及约束说明
+
+id | BIGINT UNSIGNED | 主键；非空；自增
+
+user_id | BIGINT UNSIGNED | 非空
+
+sku_id | BIGINT UNSIGNED | 非空
+
+quantity | INT | 非空
+
+created_at | DATETIME | 非空
+
+updated_at | DATETIME | 非空
+
+索引及约束名称：uk_cart_user_sku、fk_cart_user、fk_cart_sku、ck_cart_quantity。完整表达式见database/001_schema.sql；外键分别指向字段名所示关联实体。
+
+
+### favorite 数据字典
+
+字段 | 数据类型 | 键及约束说明
+
+user_id | BIGINT UNSIGNED | 非空
+
+product_id | BIGINT UNSIGNED | 非空
+
+created_at | DATETIME | 非空
+
+索引及约束名称：idx_favorite_user_created、fk_favorite_user、fk_favorite_product。完整表达式见database/001_schema.sql；外键分别指向字段名所示关联实体。
+
+
+### mall_order 数据字典
+
+字段 | 数据类型 | 键及约束说明
+
+id | BIGINT UNSIGNED | 主键；非空；自增
+
+order_no | VARCHAR(40) | 非空
+
+user_id | BIGINT UNSIGNED | 非空
+
+idempotency_key | CHAR(36) | 非空
+
+request_hash | CHAR(64) | 非空
+
+status | VARCHAR(16) | 非空
+
+total_amount | DECIMAL(10,2) | 非空
+
+contact_name | VARCHAR(64) | 非空
+
+contact_phone | VARCHAR(32) | 非空
+
+customer_note | VARCHAR(300) | 非空
+
+payment_mode | VARCHAR(20) | 非空
+
+paid_amount | DECIMAL(10,2) | 允许NULL，约束见DDL
+
+paid_at | DATETIME | 允许NULL，约束见DDL
+
+paid_by | BIGINT UNSIGNED | 允许NULL，约束见DDL
+
+completed_at | DATETIME | 允许NULL，约束见DDL
+
+cancelled_at | DATETIME | 允许NULL，约束见DDL
+
+cancel_reason | VARCHAR(300) | 允许NULL，约束见DDL
+
+created_at | DATETIME | 非空
+
+updated_at | DATETIME | 非空
+
+索引及约束名称：uk_order_no、uk_order_user_request、idx_order_user_status_time、idx_order_status_time、fk_order_user、fk_order_paid_by、ck_order_status、ck_order_total、ck_order_payment_mode、ck_order_payment_state。完整表达式见database/001_schema.sql；外键分别指向字段名所示关联实体。
+
+
+### order_item 数据字典
+
+字段 | 数据类型 | 键及约束说明
+
+id | BIGINT UNSIGNED | 主键；非空；自增
+
+order_id | BIGINT UNSIGNED | 非空
+
+sku_id | BIGINT UNSIGNED | 非空
+
+product_name_snapshot | VARCHAR(120) | 非空
+
+sku_spec_snapshot | VARCHAR(120) | 非空
+
+image_url_snapshot | VARCHAR(512) | 允许NULL，约束见DDL
+
+unit_price | DECIMAL(10,2) | 非空
+
+quantity | INT | 非空
+
+line_amount | DECIMAL(12,2) | 生成列
+
+索引及约束名称：uk_item_order_sku、fk_item_order、fk_item_sku、ck_item_price、ck_item_quantity。完整表达式见database/001_schema.sql；外键分别指向字段名所示关联实体。
+
+
+### pickup_slot 数据字典
+
+字段 | 数据类型 | 键及约束说明
+
+id | BIGINT UNSIGNED | 主键；非空；自增
+
+point_id | BIGINT UNSIGNED | 非空
+
+starts_at | DATETIME | 非空
+
+ends_at | DATETIME | 非空
+
+capacity | INT | 非空
+
+booked_count | INT | 非空；BOOKED及COLLECTED订单总数，取消/改出释放
+
+status | VARCHAR(16) | 非空
+
+索引及约束名称：uk_slot_point_period、idx_slot_point_status_start、fk_slot_point、ck_slot_period、ck_slot_capacity、ck_slot_status。完整表达式见database/001_schema.sql；外键分别指向字段名所示关联实体。
+
+
+### pickup_reservation 数据字典
+
+字段 | 数据类型 | 键及约束说明
+
+id | BIGINT UNSIGNED | 主键；非空；自增
+
+order_id | BIGINT UNSIGNED | 非空
+
+slot_id | BIGINT UNSIGNED | 非空
+
+pickup_code | VARCHAR(16) | 非空
+
+status | VARCHAR(16) | 非空
+
+point_name_snapshot | VARCHAR(80) | 非空
+
+point_address_snapshot | VARCHAR(255) | 非空
+
+starts_at_snapshot | DATETIME | 非空
+
+ends_at_snapshot | DATETIME | 非空
+
+verified_by | BIGINT UNSIGNED | 允许NULL，约束见DDL
+
+verified_at | DATETIME | 允许NULL，约束见DDL
+
+created_at | DATETIME | 非空
+
+updated_at | DATETIME | 非空
+
+索引及约束名称：uk_reservation_order、uk_reservation_code、idx_reservation_slot_status、fk_reservation_order、fk_reservation_slot、fk_reservation_verifier、ck_reservation_status、ck_reservation_period、ck_reservation_verified。完整表达式见database/001_schema.sql；外键分别指向字段名所示关联实体。
+
+
+### order_event 数据字典
+
+字段 | 数据类型 | 键及约束说明
+
+id | BIGINT UNSIGNED | 主键；非空；自增
+
+order_id | BIGINT UNSIGNED | 非空
+
+actor_id | BIGINT UNSIGNED | 系统事件允许为空
+
+event_type | VARCHAR(20) | 非空
+
+from_status | VARCHAR(16) | 允许NULL，约束见DDL
+
+to_status | VARCHAR(16) | 非空
+
+old_slot_id | BIGINT UNSIGNED | 允许NULL，约束见DDL
+
+new_slot_id | BIGINT UNSIGNED | 允许NULL，约束见DDL
+
+reason | VARCHAR(300) | 非空
+
+created_at | DATETIME | 非空
+
+索引及约束名称：idx_event_order_time、fk_event_order、fk_event_actor、fk_event_old_slot、fk_event_new_slot、ck_event_type、ck_event_from、ck_event_to。完整表达式见database/001_schema.sql；外键分别指向字段名所示关联实体。
+
+
+## 2.4 物理结构设计
+
+MySQL8采用InnoDB与utf8mb4。数字主键便于外键连接；金额使用DECIMAL，禁止以浮点作为可信计价。订单号、SKU编码、幂等键与提货码使用区分大小写的ASCII键；账号在服务端规范化后以唯一键阻止重复注册。图片文件存于受控运行目录，表内只存站点相对URL。
+
+联合索引覆盖常用过滤与排序：订单(user_id,status,created_at,id)、商品(category_id,status,id)、时段(point_id,status,starts_at)；预约订单和提货码均唯一。前导通配LIKE可能扫描较多行，当前小规模课程数据可接受，规模增长后再设计全文索引。密码保存BCrypt散列，其他字段未声称进行全库加密。
+
+
+# 3 数据库实现
+
+
+## 3.1 数据库的建立
+
+技术栈为JDK17、Maven3.9、Spring Boot3.5.8、MyBatis3.0.4、Thymeleaf与MySQL8。先选择专用空开发库，再执行001_schema.sql和002_categories.sql。迁移不含DROP或自动覆盖；新增结构须追加迁移。mysql配置从本机环境变量读取，不把凭据提交仓库。scaffold配置允许无数据库查看框架。
+
+
+## 3.2 数据表建立与数据输入
+
+001脚本建立14表与CHECK/外键/唯一键；002脚本写入校园文创、青海本地特色及形式字典。测试使用每次新建的campus_test_*独立数据库，由测试创建随机身份与商品，不依赖队友本机种子。正式开发库未自动填入管理员、假商品、照片或订单。
+
+示例数据用于独立测试：普通成员选择单价12.50元款式3件，订单总额37.50元，明细记录成交价与数量。并发测试独立验证库存为1或容量为1时只成功一单。此数据属于测试夹具，不是在售商品。
+
+
+## 3.3 数据查询增删改操作
+
+SELECT order_no,status,total_amount FROM mall_order WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?;
+
+SELECT sku_id,product_name_snapshot,unit_price,quantity,line_amount FROM order_item WHERE order_id=?;
+
+SELECT id,sku_id,quantity FROM cart_item WHERE id=? AND user_id=? FOR UPDATE;
+
+UPDATE product_sku SET stock=stock-? WHERE id=? AND status='ACTIVE' AND stock>=?;
+
+UPDATE pickup_slot SET booked_count=booked_count+1 WHERE id=? AND status='OPEN' AND booked_count<capacity;
+
+DELETE FROM cart_item WHERE user_id=? AND id=?;
+
+上面的SQL展示主要读写形式；实际代码使用MyBatis参数绑定，扣库存同时核对商品在售条件，更新行数不为1即失败回滚。删除购物车必须限定本人。库存端口在外层事务中运行，不单独提交。订单锁后再按购物车、地点、时段、商品和SKU升序加锁，避免跨入口反向持锁。
+
+下单幂等由(user_id,idempotency_key)唯一键、规范化请求散列及回滚后重读共同实现。重复取消只在首次状态转换归还库存和名额；完成核销保留时段占用数，以表达本时段已履约订单总数。订单和预约状态、收款字段用条件更新与CHECK共同约束。
+
+
+## 3.4 用户权限分配
+
+身份 | 应用权限 | 数据范围
+
+MEMBER | 浏览、购物车、收藏、下单、查询、取消、改约 | 本人记录；他人订单404
+
+STAFF | 订单备货、取消和核销入口 | 仅所属地点
+
+ADMIN | 商品库存分类、自提配置及订单管理 | 按业务接口管理；不等同数据库root
+
+应用使用受限数据库账号，通过会话、角色与所有权实施行级业务权限。普通用户不直接连接MySQL。注册仅创建MEMBER，登录轮换会话ID，禁用账号在下一请求失效，非GET请求校验CSRF。
+
+数据库课程GRANT/REVOKE演示采用随机临时账号：授予测试库category表SELECT后查询成功，撤销SELECT后查询被拒，最后删除该次账号。scripts/demo_database_permissions.py已实际运行，未修改已有账号权限或打印密码。下列语句为占位格式，实际账号与测试库由脚本安全生成。
+
+GRANT SELECT ON campus_test_example.category TO 'temporary_user'@'localhost';
+
+REVOKE SELECT ON campus_test_example.category FROM 'temporary_user'@'localhost';
+
+
+## 3.5 数据库运行及评价
+
+本轮mvn verify共104项，0失败、0错误、0跳过；本机28次真实HTTP请求符合预期。具体证据以docs/VALIDATION.md和GitHub CI为准。真实MySQL检查覆盖注册登录、会话轮换、禁用与角色刷新、本人数据范围、商品与后台页面以及事务回滚；订单生命周期契约覆盖幂等、并发库存/名额、取消、改约和收款核销时间边界。测试库与权限演示临时账号执行后清理。
+
+当前限制：MZC尚未提交正式自提适配器和后台接线，因此核心契约测试在测试类内使用真实SQL的自提适配器。这些类不会注册到生产，不能把它们的通过结论写成MZC生产实现或浏览器全链路已经通过。正式下单遇缺依赖仍501。照片与真实上架商品由组员补录，最终提交前需补生产联调与截图。
+
+
+# 4 代码附录
+
+完整可审查代码位于私有仓库campus-cultural-mall。以下列出核心入口与关键片段，仓库内容为最终实现依据；不附个人API密钥、数据库密码或模型原始响应。
+
+src/main/java/cn/edu/qhucraft/auth/DatabaseAuthService.java
+
+src/main/java/cn/edu/qhucraft/order/application/TransactionalOrderCommands.java
+
+src/main/java/cn/edu/qhucraft/cart/application/impl/DatabaseOrderCartPort.java
+
+src/test/java/cn/edu/qhucraft/order/MySqlOrderLifecycleTest.java
+
+scripts/demo_database_permissions.py
+
+requireOne(mapper.insertOrder(row), "ORDER_INSERT");
+capacity.reserve(slotId);
+inventory.deduct(skuId, quantity);
+requireOne(pickup.createReservation(orderId, code, snap), "RESERVATION_CREATE");
+cart.removeSelected(userId, cartIds);
+
+上述为顺序概览，实际源码遍历全部SKU、写明细与事件并检查购物车删除数。任何一步失败均由同一TransactionTemplate回滚。
+
+
+# 5 团队成员及分工
+
+成员与账号 | 主责 | 当前交付
+
+Zhang / dawn0703 | 认证、公共安全、数据库、订单协调、CI与整合 | PR #4已合并；购物车对接与核心契约收尾
+
+WRH / wrh1014 | 商品分类、SKU、库存、购物车、收藏与页面 | PR #5、#6已合并；整合修复见本轮PR
+
+MZC / aiko-sudo | 自提点、时段容量、预约政策与后台核销 | 远端未提交，需同步最新main继续开发
+
+真实姓名、学号、班级与组号待组员提供后填写。各人模块通过自己的分支与PR交付，角色和路径边界记录在AGENTS、OWNERS及tasks目录。Zhang不以未提交的队友本机截图代替仓库代码与测试证据。
+
+
+# 6 心得体会
+
+本次核心实现中，幂等不能只靠前端禁用按钮，必须使用数据库唯一键并处理回滚后重读；事务也不能只围住订单主表，购物车、库存、容量和预约需要共同提交。测试从模拟端口推进到真实MySQL后，才能检查数据库隔离级别、锁序与条件更新的组合行为。
+
+协作曾因认证和订单未合入main而阻塞，PR #4已解除该依赖。后续按“推送、可重复测试、全链路验收”记录阶段；各成员自行补充个人体会。

@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * Required WRH integration adapter (contract owned by order).
  * All methods join the caller's transaction; no independent commit / REQUIRES_NEW.
- * TODO WRH: provide MyBatis-backed implementation honoring this contract.
+ * MyBatis adapter is supplied in cart by the Zhang integration change.
  */
 public interface OrderCartPort {
 

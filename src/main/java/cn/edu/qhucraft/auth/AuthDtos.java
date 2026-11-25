@@ -12,7 +12,7 @@ public final class AuthDtos {
     public record RegisterRequest(
             @NotBlank @Size(min = 3, max = 40)
             @Pattern(regexp = "[A-Za-z0-9_]{3,40}") String username,
-            @NotBlank @Size(min = 8, max = 72) String password,
+            @NotBlank @Size(min = 8, max = 72, message = "密码须为8～72位") String password,
             @NotBlank @Size(max = 60) String displayName) {
     }
 

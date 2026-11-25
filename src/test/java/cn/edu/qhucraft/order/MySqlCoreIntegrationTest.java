@@ -372,4 +372,67 @@ class MySqlCoreIntegrationTest {
             throw new IllegalStateException(ex);
         }
     }
+    @Test
+    void shortPasswordReturnsReadableChineseMessage() throws Exception {
+        mvc.perform(post("/api/v1/auth/register").with(csrf()).contentType("application/json")
+                .content("{\"username\":\"readable_test\",\"password\":\"a\",\"displayName\":\"Test\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("密码须为8～72位")));
+    }
+
+    private long[] catalogFixture() {
+        long product = insert("INSERT INTO product(category_id,form_id,name,status) VALUES(?,?,?,'ON_SALE')",
+                leafCategoryId(), formId(), unique("Integration"));
+        long sku = insert("INSERT INTO product_sku(product_id,sku_code,variant_code,spec_label,price,stock) VALUES(?,?,?,?,?,?)",
+                product, unique("IT"), "V1", "默认款", new java.math.BigDecimal("18.80"), 10);
+        return new long[]{product,sku};
+    }
+
+    @Test
+    void realProductDetailAndListsRenderWithoutMissingDtoFields() throws Exception {
+        long[] ids = catalogFixture();
+        mvc.perform(get("/products")).andExpect(status().isOk());
+        mvc.perform(get("/products/" + ids[0])).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(org.hamcrest.Matchers.containsString("加入购物车")));
+        mvc.perform(get("/api/v1/products/" + ids[0])).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.product.id").value(ids[0]));
+    }
+
+    @Test
+    void authenticatedCartFavoriteAndOwnershipIntegrateWithActualServices() throws Exception {
+        long[] ids = catalogFixture();
+        MockHttpSession owner = registerAndLogin(unique("buyer"));
+        MvcResult added = mvc.perform(post("/api/v1/cart/items").session(owner).with(csrf())
+                .contentType("application/json").content("{\"skuId\":"+ids[1]+",\"quantity\":2}"))
+                .andExpect(status().isOk()).andReturn();
+        long item = json.readTree(added.getResponse().getContentAsString()).path("data").path("id").asLong();
+        assertTrue(item>0);
+        mvc.perform(get("/cart").session(owner)).andExpect(status().isOk());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/favorites/"+ids[0])
+                .session(owner).with(csrf())).andExpect(status().isOk());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/favorites/"+ids[0])
+                .session(owner).with(csrf())).andExpect(status().isOk());
+        mvc.perform(get("/favorites").session(owner)).andExpect(status().isOk());
+        MockHttpSession other = registerAndLogin(unique("other"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/v1/cart/items/"+item)
+                .session(other).with(csrf()).contentType("application/json").content("{\"quantity\":3}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/cart").session(owner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].quantity").value(2));
+    }
+
+    @Test
+    void adminCatalogPagesRenderWithRealSessionAndMemberIsDenied() throws Exception {
+        long[] ids = catalogFixture();
+        String name=unique("admin");
+        MockHttpSession session=registerAndLogin(name);
+        mvc.perform(get("/admin/categories").session(session)).andExpect(status().isForbidden());
+        jdbc.update("UPDATE app_user SET role='ADMIN' WHERE username=?",name);
+        mvc.perform(get("/admin/products").session(session)).andExpect(status().isOk());
+        mvc.perform(get("/admin/products/new").session(session)).andExpect(status().isOk());
+        mvc.perform(get("/admin/products/"+ids[0]+"/edit").session(session)).andExpect(status().isOk());
+        mvc.perform(get("/admin/categories").session(session)).andExpect(status().isOk());
+    }
+
 }

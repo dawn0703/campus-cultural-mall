@@ -141,16 +141,13 @@
 </main>
 <footer class="site-footer">后台商品与款式库存由 WRH 模块维护。</footer>
 
+<script th:src="@{/js/api.js}"></script>
 <script th:inline="javascript">
     const productId = /*[[${detail != null ? detail.id : null}]]*/ null;
 
-    function csrfToken() {
-        const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
-        return match ? decodeURIComponent(match[1]) : '';
-    }
-
     async function request(url, method, body, isForm) {
-        const opts = { method: method, headers: { 'X-XSRF-TOKEN': csrfToken() } };
+        const token = await window.mallApi.fetchCsrf();
+        const opts = { method: method, credentials: 'same-origin', headers: { [token.headerName]: token.token } };
         if (body && !isForm) {
             opts.headers['Content-Type'] = 'application/json';
             opts.body = JSON.stringify(body);

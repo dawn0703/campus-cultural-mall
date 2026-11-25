@@ -1,6 +1,10 @@
 (function () {
     'use strict';
 
+    var PASSWORD_MIN_CHARS = 8;
+    var PASSWORD_MAX_CHARS = 72;
+    var PASSWORD_MAX_BYTES = 72;
+
     function showAlert(el, message) {
         if (!el) { return; }
         el.textContent = message;
@@ -33,6 +37,39 @@
         return err.message || ('请求失败（' + err.status + '）');
     }
 
+    function utf8ByteLength(text) {
+        if (typeof TextEncoder !== 'undefined') {
+            return new TextEncoder().encode(text).length;
+        }
+        // 回退：按 UTF-8 编码规则逐字符累计字节数。
+        var bytes = 0;
+        for (var i = 0; i < text.length; i++) {
+            var code = text.charCodeAt(i);
+            if (code < 0x80) {
+                bytes += 1;
+            } else if (code < 0x800) {
+                bytes += 2;
+            } else if (code >= 0xD800 && code <= 0xDBFF) {
+                bytes += 4;
+                i++;
+            } else {
+                bytes += 3;
+            }
+        }
+        return bytes;
+    }
+
+    function validatePassword(password) {
+        var chars = password.length;
+        if (chars < PASSWORD_MIN_CHARS || chars > PASSWORD_MAX_CHARS) {
+            return '密码长度须为 8-72 个字符';
+        }
+        if (utf8ByteLength(password) > PASSWORD_MAX_BYTES) {
+            return '密码的 UTF-8 编码不能超过 72 字节，请缩短或减少多字节字符';
+        }
+        return null;
+    }
+
     function initLogin() {
         var form = document.getElementById('login-form');
         if (!form) { return; }
@@ -55,7 +92,8 @@
                     body: { username: username, password: password }
                 });
                 form.reset();
-                window.location.assign('/orders');
+                var me = await window.mallApi.request('/api/v1/auth/me');
+                window.location.assign(me.role === 'ADMIN' || me.role === 'STAFF' ? '/admin' : '/products');
             } catch (err) {
                 showAlert(alertEl, errorText(err));
                 setBusy(btn, false);
@@ -81,6 +119,11 @@
 
             if (!username || !displayName || !password) {
                 showAlert(alertEl, '请完整填写注册信息');
+                return;
+            }
+            var passwordError = validatePassword(password);
+            if (passwordError) {
+                showAlert(alertEl, passwordError);
                 return;
             }
             if (password !== confirm) {

@@ -17,7 +17,7 @@
         <h2>项目状态</h2>
         <p th:if="${databaseMode}">当前已启用 mysql 配置档：账号认证与订单查询可用。</p>
         <p th:unless="${databaseMode}">当前未启用 mysql 配置档：账号认证与订单查询暂不可用，请以 mysql 配置档启动。</p>
-        <p class="hint">购物车、商品目录、取货点等接口仍由其他模块开发中，暂不可用。</p>
+        <p class="hint">商品目录、购物车和收藏已接入；取货点与时段仍待自提模块接入，暂不能完成下单。</p>
     </div>
 
     <div class="grid-two">
@@ -30,10 +30,10 @@
             </ul>
         </div>
         <div class="card">
-            <h2>其他模块（开发中）</h2>
+            <h2>购物与履约状态</h2>
             <ul class="plain-list">
-                <li>商品目录</li>
-                <li>购物车</li>
+                <li>商品目录、购物车和收藏已接入</li>
+                <li>库存与订单购物车适配器已接入</li>
                 <li>取货点与时段</li>
                 <li>后台管理</li>
             </ul>

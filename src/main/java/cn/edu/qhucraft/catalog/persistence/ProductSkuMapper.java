@@ -76,19 +76,25 @@ public interface ProductSkuMapper {
                           @Param("excludeId") Long excludeId);
 
     /**
-     * 按 SKU id 锁定所属商品（FOR UPDATE），返回去重升序商品 id。先锁商品再锁 SKU。
+     * 按 SKU id 解析去重升序商品 id（非锁定，product_id 不可变）。
+     */
+
+    /**
+     * 按商品 id 升序逐行锁定商品（FOR UPDATE）。
      */
     List<Long> lockProductsBySkuIds(@Param("skuIds") List<Long> skuIds);
 
+    List<Long> lockProductsByIds(@Param("productIds") List<Long> productIds);
+
     /**
-     * 按 SKU id 锁定 SKU 行（FOR UPDATE）并返回当前价格、库存与状态。
+     * 按 SKU id 升序逐行锁定 SKU（FOR UPDATE）并返回当前价格、库存与状态。
      */
     List<LockedSkuRow> lockBySkuIds(@Param("skuIds") List<Long> skuIds);
 
     /**
-     * 扣减库存：仅当启用且库存充足时扣减。
+     * 扣减库存：仅当商品 ON_SALE、SKU ACTIVE 且库存充足时扣减。
      *
-     * @return 影响行数（0 表示库存不足、禁用或不存在）
+     * @return 影响行数（0 表示库存不足、禁用、下架或不存在）
      */
     int deductStock(@Param("id") long id, @Param("quantity") int quantity);
 
@@ -98,4 +104,9 @@ public interface ProductSkuMapper {
      * @return 影响行数（0 表示 SKU 不存在）
      */
     int restoreStock(@Param("id") long id, @Param("quantity") int quantity);
+    List<Long> resolveProductIdsBySkuIds(@Param("skuIds") List<Long> skuIds);
+    Long lockProductById(@Param("id") long id);
+    SkuRow lockSkuById(@Param("id") long id);
+    String currentProductStatus(@Param("id") long id);
+
 }
