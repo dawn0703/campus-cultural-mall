@@ -6,6 +6,7 @@
 
 1. 读取 README.md、docs/FEATURE_STATUS.md，确认当前功能完成情况。最初基线是可编译框架：业务接口主要返回 HTTP 501，不能据此声称商城业务已经实现。
 2. 读取 design/03-三人架构与分工.md、design/02-接口契约.md、design/05-跨模块对接约定.md，以及 CONTRIBUTING.md。
+   Zhang实现后的新增集成契约与剩余依赖见design/06-Zhang实现与队友对接.md；该文件存在时一并阅读。
 3. 根据用户指定的身份，读取 tasks/Zhang.md、tasks/WRH.md 或 tasks/MZC.md，并对照 OWNERS.yml。检查当前分支和工作区，保留已有未提交修改。
 4. 在对应分支工作：Zhang → zhang/core；WRH → wrh/catalog；MZC → mzc/pickup。身份未知时可以先检查和运行基线，但不要猜测角色后修改他人模块。
 5. 开始时向组员简述理解的任务、将修改的模块和验收方法，然后完成一个可验证的任务。

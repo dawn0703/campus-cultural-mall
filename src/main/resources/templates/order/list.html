@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · 青海大学文创自提商城'">我的订单 · 青海大学文创自提商城</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/core.css}">
+</head>
+<body data-page="list">
+<header class="site-header">
+    <h1>我的订单</h1>
+    <p class="subtitle">青海大学文创自提商城</p>
+</header>
+<main>
+    <div class="card toolbar">
+        <div class="toolbar-left">
+            <span>当前用户：<strong id="current-user">加载中…</strong></span>
+        </div>
+        <div class="toolbar-right">
+            <button type="button" id="logout-btn" class="btn btn-secondary">退出登录</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="filter-row">
+            <label for="status-filter">订单状态</label>
+            <select id="status-filter">
+                <option value="">全部</option>
+                <option value="PLACED">已下单</option>
+                <option value="READY">待取货</option>
+                <option value="COMPLETED">已完成</option>
+                <option value="CANCELLED">已取消</option>
+            </select>
+        </div>
+        <div id="list-alert" class="alert" role="alert" hidden></div>
+        <div id="list-loading" class="hint" hidden>正在加载订单…</div>
+        <div id="list-empty" class="empty" hidden>暂无订单。</div>
+        <ul id="order-list" class="order-list"></ul>
+        <div class="pager">
+            <button type="button" id="prev-page" class="btn btn-secondary" disabled>上一页</button>
+            <span id="page-info">第 1 页</span>
+            <button type="button" id="next-page" class="btn btn-secondary" disabled>下一页</button>
+        </div>
+    </div>
+</main>
+<footer class="site-footer">青海大学文创自提商城 · 课程项目</footer>
+<script th:src="@{/js/api.js}" defer></script>
+<script th:src="@{/js/orders.js}" defer></script>
+</body>
+</html>

@@ -23,6 +23,17 @@ ownership:
     - src/main/resources/application*.yml
     - src/main/resources/templates/index.html
     - src/main/resources/templates/module.html
+    - src/main/resources/templates/auth/
+    - src/main/resources/templates/order/
+    - src/main/resources/static/css/core.css
+    - src/main/resources/static/js/api.js
+    - src/main/resources/static/js/auth.js
+    - src/main/resources/static/js/orders.js
+    - src/main/resources/mapper/auth/
+    - src/main/resources/mapper/order/
+    - src/test/java/cn/edu/qhucraft/auth/
+    - src/test/java/cn/edu/qhucraft/order/
+    - scripts/demo_database_permissions.py
   WRH:
     - src/main/java/cn/edu/qhucraft/catalog/
     - src/main/java/cn/edu/qhucraft/cart/

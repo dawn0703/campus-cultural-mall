@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · 青海大学文创自提商城'">订单详情 · 青海大学文创自提商城</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/core.css}">
+</head>
+<body data-page="detail" th:attr="data-order-no=${orderNo}">
+<header class="site-header">
+    <h1>订单详情</h1>
+    <p class="subtitle">青海大学文创自提商城</p>
+</header>
+<main>
+    <div class="card">
+        <a th:href="@{/orders}">← 返回订单列表</a>
+    </div>
+
+    <div id="detail-alert" class="alert" role="alert" hidden></div>
+    <div id="detail-loading" class="hint" hidden>正在加载订单详情…</div>
+
+    <div id="detail-content" hidden>
+        <div class="card">
+            <h2>订单信息</h2>
+            <dl class="kv">
+                <dt>订单号</dt><dd id="order-no"></dd>
+                <dt>状态</dt><dd id="order-status"></dd>
+                <dt>金额</dt><dd id="order-amount"></dd>
+                <dt>支付方式</dt><dd id="order-payment"></dd>
+                <dt>下单时间</dt><dd id="order-created"></dd>
+            </dl>
+        </div>
+
+        <div class="card">
+            <h2>商品明细</h2>
+            <ul id="order-items" class="item-list"></ul>
+        </div>
+
+        <div class="card">
+            <h2>联系与取货</h2>
+            <dl class="kv">
+                <dt>联系人</dt><dd id="contact-name"></dd>
+                <dt>联系电话</dt><dd id="contact-phone"></dd>
+                <dt>备注</dt><dd id="order-note"></dd>
+                <dt>取货点</dt><dd id="pickup-point"></dd>
+                <dt>取货地址</dt><dd id="pickup-address"></dd>
+                <dt>取货时段</dt><dd id="pickup-time"></dd>
+                <dt>取货码</dt><dd id="pickup-code"></dd>
+            </dl>
+        </div>
+
+        <div class="card">
+            <h2>订单事件</h2>
+            <ul id="order-events" class="event-list"></ul>
+        </div>
+
+        <div class="card" id="actions-card" hidden>
+            <h2>可用操作</h2>
+            <div id="action-alert" class="alert" role="alert" hidden></div>
+
+            <form id="cancel-form" class="action-form" hidden>
+                <div class="field">
+                    <label for="cancel-reason">取消原因</label>
+                    <input id="cancel-reason" name="reason" type="text" maxlength="300" required>
+                </div>
+                <button type="submit" class="btn btn-danger">取消订单</button>
+            </form>
+
+            <form id="reschedule-form" class="action-form" hidden>
+                <div class="field">
+                    <label for="pickup-point">新自提点</label>
+                    <select id="pickup-point" name="pointId" required><option value="">正在加载自提点…</option></select>
+                </div>
+                <div class="field">
+                    <label for="pickup-date">新自提日期</label>
+                    <input id="pickup-date" name="pickupDate" type="date" required>
+                </div>
+                <div class="field">
+                    <label for="reschedule-slot">新时段</label>
+                    <select id="reschedule-slot" name="slotId" required disabled><option value="">请先选择自提点和日期</option></select>
+                    <p id="pickup-status" class="hint" role="status"></p>
+                </div>
+                <button type="submit" class="btn">改约时段</button>
+            </form>
+        </div>
+    </div>
+</main>
+<footer class="site-footer">青海大学文创自提商城 · 课程项目</footer>
+<script th:src="@{/js/api.js}" defer></script>
+<script th:src="@{/js/orders.js}" defer></script>
+</body>
+</html>

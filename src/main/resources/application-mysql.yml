@@ -3,6 +3,8 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    hikari:
+      connection-init-sql: "SET time_zone = '+08:00'"
   sql:
     init:
       mode: never
