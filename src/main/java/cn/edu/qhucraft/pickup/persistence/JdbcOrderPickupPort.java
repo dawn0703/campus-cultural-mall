@@ -25,6 +25,7 @@ public class JdbcOrderPickupPort implements OrderPickupPort {
         var rows=db.query("SELECT order_id,slot_id,pickup_code,status FROM pickup_reservation WHERE order_id=? FOR SHARE",(r,n)->new Reservation(r.getLong(1),r.getLong(2),r.getString(3),r.getString(4)),orderId);
         return rows.isEmpty()?null:rows.get(0);
     }
+    @Transactional(propagation=Propagation.SUPPORTS, readOnly=true)
     public Long findOrderIdByPickupCode(String code) {
         var rows=db.queryForList("SELECT order_id FROM pickup_reservation WHERE pickup_code=?",Long.class,code);
         return rows.isEmpty()?null:rows.get(0);
