@@ -10,6 +10,21 @@
         ORDER BY parent_id, sort_order, id
     </select>
 
+    <select id="listAllCategories" resultType="cn.edu.qhucraft.catalog.persistence.row.CategoryRow">
+        SELECT id, parent_id, code, name, sort_order, status
+        FROM category
+        ORDER BY parent_id, sort_order, id
+    </select>
+
+    <insert id="insertCategory">
+        INSERT INTO category (parent_id, code, name, sort_order, status)
+        VALUES (#{parentId}, #{code}, #{name}, 0, 'ACTIVE')
+    </insert>
+
+    <select id="lastInsertId" resultType="long">
+        SELECT LAST_INSERT_ID()
+    </select>
+
     <select id="listOnSaleCategoryIds" resultType="java.lang.Long">
         SELECT DISTINCT category_id
         FROM product

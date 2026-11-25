@@ -244,27 +244,49 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
         if (existing == null) {
             throw new DomainException(HttpStatus.NOT_FOUND, "NOT_FOUND", "分类不存在");
         }
-        Long parentId = request.parentId();
-        if (parentId != null) {
-            if (parentId == id) {
-                throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "不能将自身设为父级");
-            }
-            CategoryRow parent = categoryMapper.findById(parentId);
-            if (parent == null) {
-                throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "父级分类不存在");
-            }
-            if (categoryMapper.listChildIds(id).contains(parentId)) {
-                throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "不能设置为自身子类（环路）");
-            }
-            if (parent.parentId() != null) {
-                throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "两级分类下父级必须为根分类");
-            }
-        }
+        validateCategoryParent(id, request.parentId());
         if (categoryMapper.codeExists(request.code(), id)) {
             throw new DomainException(HttpStatus.CONFLICT, "DUPLICATE_CATEGORY", "分类编码已存在");
         }
-        categoryMapper.updateCategory(id, parentId, request.name(), request.code());
-        return new CategoryView(id, parentId, request.name(), request.code());
+        categoryMapper.updateCategory(id, request.parentId(), request.name(), request.code());
+        return new CategoryView(id, request.parentId(), request.name(), request.code());
+    }
+
+    @Override
+    public List<CategoryView> listCategoriesAdmin() {
+        return categoryMapper.listAllCategories().stream()
+                .map(row -> new CategoryView(row.id(), row.parentId(), row.name(), row.code()))
+                .toList();
+    }
+
+    @Override
+    public CategoryView createCategory(CategoryWrite request) {
+        validateCategoryParent(null, request.parentId());
+        if (categoryMapper.codeExists(request.code(), null)) {
+            throw new DomainException(HttpStatus.CONFLICT, "DUPLICATE_CATEGORY", "分类编码已存在");
+        }
+        categoryMapper.insertCategory(request.parentId(), request.code(), request.name());
+        long id = categoryMapper.lastInsertId();
+        return new CategoryView(id, request.parentId(), request.name(), request.code());
+    }
+
+    private void validateCategoryParent(Long categoryId, Long parentId) {
+        if (parentId == null) {
+            return;
+        }
+        if (categoryId != null && parentId.equals(categoryId)) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "不能将自身设为父级");
+        }
+        CategoryRow parent = categoryMapper.findById(parentId);
+        if (parent == null) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "父级分类不存在");
+        }
+        if (categoryId != null && categoryMapper.listChildIds(categoryId).contains(parentId)) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "不能设置为自身子类（环路）");
+        }
+        if (parent.parentId() != null) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "两级分类下父级必须为根分类");
+        }
     }
 
     @Override

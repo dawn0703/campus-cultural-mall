@@ -16,6 +16,23 @@ public interface CategoryMapper {
     List<CategoryRow> listActiveCategories();
 
     /**
+     * 全部分类（含禁用），供后台维护使用。
+     */
+    List<CategoryRow> listAllCategories();
+
+    /**
+     * 新增分类；主键通过 {@link #lastInsertId()} 在同一事务连接内取回。
+     */
+    void insertCategory(@Param("parentId") Long parentId,
+                        @Param("code") String code,
+                        @Param("name") String name);
+
+    /**
+     * 当前连接最近一次插入的自增主键；须与 insert 在同一事务/连接内调用。
+     */
+    long lastInsertId();
+
+    /**
      * 存在在售（ON_SALE）商品的分类 id 集合，用于空分类过滤。
      */
     List<Long> listOnSaleCategoryIds();
