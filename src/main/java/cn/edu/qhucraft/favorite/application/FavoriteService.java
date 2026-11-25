@@ -1,6 +1,5 @@
 package cn.edu.qhucraft.favorite.application;
 
-import cn.edu.qhucraft.catalog.application.CatalogDtos.ProductSummary;
 import cn.edu.qhucraft.common.PageResult;
 
 /**
@@ -9,7 +8,7 @@ import cn.edu.qhucraft.common.PageResult;
  */
 public interface FavoriteService {
 
-    PageResult<ProductSummary> list(long userId, int page, int size);
+    PageResult<FavoriteDtos.FavoriteProductView> list(long userId, int page, int size);
 
     void add(long userId, long productId);
 

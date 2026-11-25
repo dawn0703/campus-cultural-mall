@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>商品详情 · 青大文创</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/catalog.css}">
+</head>
+<body>
+<header class="site-header">
+    <h1>商品详情</h1>
+    <p class="subtitle">价格与库存取自数据库，以下单时校验为准</p>
+</header>
+<main>
+    <section class="card empty-state" th:if="${notFound}">
+        <p>商品不存在或已下架。</p>
+        <a th:href="@{/products}">返回商品列表</a>
+    </section>
+
+    <div th:unless="${notFound}" th:if="${detail != null}">
+        <section class="card detail-head">
+            <h1 th:text="${detail.product.name}">商品名称</h1>
+            <p class="price big" th:if="${detail.product.minPrice != null}"
+               th:text="'¥' + ${detail.product.minPrice}">¥0.00 起</p>
+            <p class="muted" th:unless="${detail.product.minPrice}">暂无可售款式</p>
+            <p class="muted" th:if="${detail.product.description != null}" th:text="${detail.product.description}"></p>
+        </section>
+
+        <section class="card" th:if="${!detail.images.isEmpty()}">
+            <h2>商品图片</h2>
+            <div class="image-grid">
+                <img class="product-image" th:each="img : ${detail.images}" th:src="${img}" th:alt="${detail.product.name}">
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>款式与库存</h2>
+            <table class="sku-table">
+                <thead>
+                <tr>
+                    <th>规格</th>
+                    <th>售价</th>
+                    <th>可售库存</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="sku : ${detail.skus}">
+                    <td th:text="${sku.spec}">规格</td>
+                    <td th:text="'¥' + ${sku.price}">¥0.00</td>
+                    <td th:text="${sku.stock}">0</td>
+                </tr>
+                <tr th:if="${detail.skus.isEmpty()}">
+                    <td colspan="3" class="muted">暂无可售款式</td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="card action-bar">
+            <a class="btn" th:href="@{/cart}">加入购物车（待 W03 接入）</a>
+            <a class="btn secondary" th:href="@{/favorites}">收藏（待 W04 接入）</a>
+            <a th:href="@{/products}">返回列表</a>
+        </section>
+    </div>
+</main>
+<footer class="site-footer">商品、款式与库存由 WRH 模块维护。</footer>
+</body>
+</html>

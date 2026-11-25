@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>商品列表 · 青大文创</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/catalog.css}">
+</head>
+<body>
+<header class="site-header">
+    <h1>校园文创商品</h1>
+    <p class="subtitle">仅展示在售商品，价格与库存以商品详情为准</p>
+</header>
+<main>
+    <section class="card filter-bar">
+        <form method="get" th:action="@{/products}">
+            <div class="filter-row">
+                <label for="categoryId">分类</label>
+                <select id="categoryId" name="categoryId">
+                    <option value="">全部分类</option>
+                    <th:block th:each="c : ${categories}">
+                        <option th:if="${c.parentId == null}" th:value="${c.id}"
+                                th:text="${c.name}" th:selected="${categoryId != null and c.id.equals(categoryId)}"></option>
+                        <option th:if="${c.parentId != null}" th:value="${c.id}"
+                                th:text="'　└ ' + ${c.name}" th:selected="${categoryId != null and c.id.equals(categoryId)}"></option>
+                    </th:block>
+                </select>
+
+                <label for="formId">形式</label>
+                <select id="formId" name="formId">
+                    <option value="">全部形式</option>
+                    <option th:each="f : ${forms}" th:value="${f.id}" th:text="${f.name}"
+                            th:selected="${formId != null and f.id.equals(formId)}"></option>
+                </select>
+
+                <label for="keyword">关键词</label>
+                <input id="keyword" name="keyword" type="text" th:value="${keyword}" placeholder="搜索商品名称">
+
+                <label for="sort">排序</label>
+                <select id="sort" name="sort">
+                    <option value="LATEST" th:selected="${sort == null || sort == 'LATEST'}">最新上架</option>
+                    <option value="PRICE_ASC" th:selected="${sort == 'PRICE_ASC'}">价格从低到高</option>
+                    <option value="PRICE_DESC" th:selected="${sort == 'PRICE_DESC'}">价格从高到低</option>
+                </select>
+
+                <button type="submit" class="btn">筛选</button>
+            </div>
+        </form>
+    </section>
+
+    <section th:if="${page.items.isEmpty()}">
+        <div class="card empty-state">
+            <p>暂无符合条件的在售商品。</p>
+            <a th:href="@{/products}">清除筛选条件</a>
+        </div>
+    </section>
+
+    <section th:unless="${page.items.isEmpty()}">
+        <div class="product-grid">
+            <article class="card product-card" th:each="item : ${page.items}">
+                <a class="product-link" th:href="@{/products/{id}(id=${item.id})}">
+                    <h2 th:text="${item.name}">商品名称</h2>
+                    <p class="price" th:if="${item.minPrice != null}" th:text="'¥' + ${item.minPrice}">¥0.00</p>
+                    <p class="price muted" th:unless="${item.minPrice}">价格待上架</p>
+                </a>
+            </article>
+        </div>
+
+        <nav class="pager">
+            <span class="page-info">第 <span th:text="${page.page}">1</span> 页 / 共
+                <span th:text="${(page.total + page.size - 1) / page.size}">1</span> 页，
+                共 <span th:text="${page.total}">0</span> 件</span>
+            <span class="pager-links">
+                <a th:if="${page.page > 1}"
+                   th:href="@{/products(page=${page.page - 1}, categoryId=${categoryId}, formId=${formId}, keyword=${keyword}, sort=${sort})}">上一页</a>
+                <a th:if="${page.page * page.size < page.total}"
+                   th:href="@{/products(page=${page.page + 1}, categoryId=${categoryId}, formId=${formId}, keyword=${keyword}, sort=${sort})}">下一页</a>
+            </span>
+        </nav>
+    </section>
+
+    <p><a th:href="@{/}">返回首页</a></p>
+</main>
+<footer class="site-footer">商品、款式与库存由 WRH 模块维护。</footer>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.edu.qhucraft.catalog.persistence.ProductSkuMapper">
+
+    <sql id="skuColumns">
+        id, product_id, sku_code, variant_code, spec_label, color, size_label,
+        capacity_ml, price, stock, status
+    </sql>
+
+    <select id="listActiveByProduct" resultType="cn.edu.qhucraft.catalog.persistence.row.SkuRow">
+        SELECT <include refid="skuColumns"/>
+        FROM product_sku
+        WHERE product_id = #{productId}
+          AND status = 'ACTIVE'
+        ORDER BY id
+    </select>
+
+    <select id="listByProduct" resultType="cn.edu.qhucraft.catalog.persistence.row.SkuRow">
+        SELECT <include refid="skuColumns"/>
+        FROM product_sku
+        WHERE product_id = #{productId}
+        ORDER BY id
+    </select>
+
+    <select id="findById" resultType="cn.edu.qhucraft.catalog.persistence.row.SkuRow">
+        SELECT <include refid="skuColumns"/>
+        FROM product_sku
+        WHERE id = #{id}
+    </select>
+
+    <insert id="insertSku" parameterType="cn.edu.qhucraft.catalog.persistence.row.SkuRow"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO product_sku
+            (product_id, sku_code, variant_code, spec_label, color, size_label,
+             capacity_ml, price, stock, status)
+        VALUES
+            (#{productId}, #{skuCode}, #{variantCode}, #{specLabel}, #{color}, #{sizeLabel},
+             #{capacityMl}, #{price}, #{stock}, #{status})
+    </insert>
+
+    <update id="updateSkuMetadata">
+        UPDATE product_sku
+        SET sku_code = #{skuCode},
+            variant_code = #{variantCode},
+            spec_label = #{specLabel},
+            color = #{color},
+            size_label = #{sizeLabel},
+            capacity_ml = #{capacityMl},
+            price = #{price},
+            status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <update id="adjustStock">
+        UPDATE product_sku
+        SET stock = stock + #{delta}
+        WHERE id = #{id}
+          AND stock + #{delta} &gt;= 0
+    </update>
+
+    <select id="countActiveByProduct" resultType="int">
+        SELECT COUNT(*)
+        FROM product_sku
+        WHERE product_id = #{productId}
+          AND status = 'ACTIVE'
+    </select>
+
+    <select id="skuCodeExists" resultType="boolean">
+        SELECT COUNT(1) &gt; 0
+        FROM product_sku
+        WHERE sku_code = #{skuCode}
+        <if test="excludeId != null">
+            AND id &lt;&gt; #{excludeId}
+        </if>
+    </select>
+
+    <select id="variantExists" resultType="boolean">
+        SELECT COUNT(1) &gt; 0
+        FROM product_sku
+        WHERE product_id = #{productId}
+          AND variant_code = #{variantCode}
+        <if test="excludeId != null">
+            AND id &lt;&gt; #{excludeId}
+        </if>
+    </select>
+
+    <select id="lockProductsBySkuIds" resultType="java.lang.Long">
+        SELECT DISTINCT p.id
+        FROM product p
+        JOIN product_sku s ON s.product_id = p.id
+        WHERE s.id IN
+        <foreach collection="skuIds" item="sid" open="(" separator="," close=")">
+            #{sid}
+        </foreach>
+        ORDER BY p.id
+        FOR UPDATE
+    </select>
+
+    <select id="lockBySkuIds" resultType="cn.edu.qhucraft.catalog.persistence.row.LockedSkuRow">
+        SELECT s.id,
+               s.product_id,
+               s.price,
+               s.stock,
+               p.status AS product_status,
+               s.status AS sku_status
+        FROM product_sku s
+        JOIN product p ON p.id = s.product_id
+        WHERE s.id IN
+        <foreach collection="skuIds" item="sid" open="(" separator="," close=")">
+            #{sid}
+        </foreach>
+        ORDER BY s.id
+        FOR UPDATE
+    </select>
+
+    <update id="deductStock">
+        UPDATE product_sku
+        SET stock = stock - #{quantity}
+        WHERE id = #{id}
+          AND status = 'ACTIVE'
+          AND stock &gt;= #{quantity}
+    </update>
+
+    <update id="restoreStock">
+        UPDATE product_sku
+        SET stock = stock + #{quantity}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

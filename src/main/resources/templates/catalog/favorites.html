@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>我的收藏 · 青大文创</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/catalog.css}">
+</head>
+<body>
+<header class="site-header">
+    <h1>我的收藏</h1>
+    <p class="subtitle">下架商品仍保留在收藏夹中并给出提示，不会自动删除</p>
+</header>
+<main>
+    <section th:if="${page.items.isEmpty()}">
+        <div class="card empty-state">
+            <p>还没有收藏任何商品。</p>
+            <a th:href="@{/products}">去逛逛商品</a>
+        </div>
+    </section>
+
+    <section th:unless="${page.items.isEmpty()}">
+        <div class="product-grid">
+            <article class="card product-card" th:each="item : ${page.items}" th:attr="data-id=${item.id}">
+                <a class="product-link" th:href="@{/products/{id}(id=${item.id})}">
+                    <h2 th:text="${item.name}">商品名称</h2>
+                </a>
+                <p class="price" th:if="${item.minPrice != null}" th:text="'¥' + ${item.minPrice}">¥0.00</p>
+                <p class="price muted" th:unless="${item.minPrice}">价格待上架</p>
+                <p>
+                    <span class="badge" th:if="${item.onSale}">在售</span>
+                    <span class="badge" th:unless="${item.onSale}">已下架</span>
+                </p>
+                <p class="notice" th:unless="${item.onSale}">该商品已下架，暂不可购买。</p>
+                <button class="link-btn" data-action="unfavorite">取消收藏</button>
+            </article>
+        </div>
+
+        <nav class="pager">
+            <span class="page-info">第 <span th:text="${page.page}">1</span> 页 / 共
+                <span th:text="${(page.total + page.size - 1) / page.size}">1</span> 页，
+                共 <span th:text="${page.total}">0</span> 件</span>
+            <span class="pager-links">
+                <a th:if="${page.page > 1}" th:href="@{/favorites(page=${page.page - 1})}">上一页</a>
+                <a th:if="${page.page * page.size < page.total}" th:href="@{/favorites(page=${page.page + 1})}">下一页</a>
+            </span>
+        </nav>
+    </section>
+
+    <p><a th:href="@{/products}">继续购物</a> · <a th:href="@{/}">返回首页</a></p>
+</main>
+<footer class="site-footer">收藏由 WRH 模块维护，同一商品仅收藏一条。</footer>
+
+<script th:inline="javascript">
+    function csrfToken() {
+        const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    async function request(url, method) {
+        const opts = { method: method, headers: { 'X-XSRF-TOKEN': csrfToken() } };
+        const res = await fetch(url, opts);
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+            throw new Error(data && data.message ? data.message : ('请求失败 ' + res.status));
+        }
+        return data;
+    }
+
+    document.querySelectorAll('article[data-id]').forEach(function (card) {
+        const productId = card.getAttribute('data-id');
+        card.querySelector('[data-action="unfavorite"]').addEventListener('click', async function () {
+            if (!confirm('确定取消收藏该商品？')) {
+                return;
+            }
+            try {
+                await request('/api/v1/favorites/' + productId, 'DELETE');
+                location.reload();
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+    });
+</script>
+</body>
+</html>

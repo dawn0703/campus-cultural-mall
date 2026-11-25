@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.edu.qhucraft.catalog.persistence.CategoryMapper">
+
+    <select id="listActiveCategories" resultType="cn.edu.qhucraft.catalog.persistence.row.CategoryRow">
+        SELECT id, parent_id, code, name, sort_order, status
+        FROM category
+        WHERE status = 'ACTIVE'
+        ORDER BY parent_id, sort_order, id
+    </select>
+
+    <select id="listOnSaleCategoryIds" resultType="java.lang.Long">
+        SELECT DISTINCT category_id
+        FROM product
+        WHERE status = 'ON_SALE'
+    </select>
+
+    <select id="listChildIds" resultType="java.lang.Long">
+        SELECT id
+        FROM category
+        WHERE parent_id = #{parentId}
+          AND status = 'ACTIVE'
+        ORDER BY sort_order, id
+    </select>
+
+    <select id="findById" resultType="cn.edu.qhucraft.catalog.persistence.row.CategoryRow">
+        SELECT id, parent_id, code, name, sort_order, status
+        FROM category
+        WHERE id = #{id}
+    </select>
+
+    <update id="updateCategory">
+        UPDATE category
+        SET parent_id = #{parentId},
+            name = #{name},
+            code = #{code}
+        WHERE id = #{id}
+    </update>
+
+    <select id="codeExists" resultType="boolean">
+        SELECT COUNT(1) &gt; 0
+        FROM category
+        WHERE code = #{code}
+        <if test="excludeId != null">
+            AND id &lt;&gt; #{excludeId}
+        </if>
+    </select>
+
+</mapper>
