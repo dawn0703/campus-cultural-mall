@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>购物车 · 青大文创</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/catalog.css}">
+</head>
+<body>
+<header class="site-header">
+    <h1>我的购物车</h1>
+    <p class="subtitle">加入购物车不占用库存；结算时由订单事务重新校验价格与库存</p>
+</header>
+<main>
+    <section th:if="${items.isEmpty()}">
+        <div class="card empty-state">
+            <p>购物车还是空的。</p>
+            <a th:href="@{/products}">去逛逛商品</a>
+        </div>
+    </section>
+
+    <section th:unless="${items.isEmpty()}">
+        <div class="notice">标注“不可售”的商品已下架或库存不足，提交订单时将无法结算，请及时调整或删除。</div>
+        <div class="card">
+            <table class="cart-table">
+                <thead>
+                <tr>
+                    <th>商品</th>
+                    <th>规格</th>
+                    <th>单价</th>
+                    <th>数量</th>
+                    <th>小计</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${items}" th:attr="data-id=${item.id}">
+                    <td th:text="${item.productName}">商品名称</td>
+                    <td th:text="${item.spec} ?: '默认款'">规格</td>
+                    <td th:text="'¥' + ${item.unitPrice}">¥0.00</td>
+                    <td>
+                        <input class="qty" type="number" min="1" max="99" th:value="${item.quantity}"
+                               th:attr="data-sku=${item.skuId}">
+                    </td>
+                    <td class="subtotal" th:attr="data-price=${item.unitPrice}, data-qty=${item.quantity}">¥0.00</td>
+                    <td>
+                        <span class="badge" th:if="${item.available}">可售</span>
+                        <span class="badge" th:unless="${item.available}">不可售</span>
+                    </td>
+                    <td>
+                        <button class="link-btn" th:attr="data-action='remove'">删除</button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="muted">数量范围 1–99；同款商品在购物车中合并为一条。</p>
+    </section>
+
+    <p><a th:href="@{/products}">继续购物</a> · <a th:href="@{/}">返回首页</a></p>
+</main>
+<footer class="site-footer">购物车由 WRH 模块维护，结算与扣库存由订单事务处理。</footer>
+
+<script th:inline="javascript">
+    function csrfToken() {
+        const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    async function request(url, method, body) {
+        const opts = { method: method, headers: { 'X-XSRF-TOKEN': csrfToken() } };
+        if (body) {
+            opts.headers['Content-Type'] = 'application/json';
+            opts.body = JSON.stringify(body);
+        }
+        const res = await fetch(url, opts);
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+            throw new Error(data && data.message ? data.message : ('请求失败 ' + res.status));
+        }
+        return data;
+    }
+
+    document.querySelectorAll('tr[data-id]').forEach(function (row) {
+        const itemId = row.getAttribute('data-id');
+        const qtyInput = row.querySelector('input.qty');
+        const subtotal = row.querySelector('.subtotal');
+        const price = parseFloat(subtotal.getAttribute('data-price'));
+        const qty = parseInt(subtotal.getAttribute('data-qty'), 10);
+        if (!isNaN(price) && !isNaN(qty)) {
+            subtotal.textContent = '¥' + (price * qty).toFixed(2);
+        }
+
+        qtyInput.addEventListener('change', async function () {
+            const quantity = parseInt(qtyInput.value, 10);
+            if (isNaN(quantity) || quantity < 1 || quantity > 99) {
+                alert('数量须在 1 到 99 之间');
+                qtyInput.value = qtyInput.defaultValue;
+                return;
+            }
+            try {
+                await request('/api/v1/cart/items/' + itemId, 'PATCH', { quantity: quantity });
+                location.reload();
+            } catch (err) {
+                alert(err.message);
+                qtyInput.value = qtyInput.defaultValue;
+            }
+        });
+
+        row.querySelector('[data-action="remove"]').addEventListener('click', async function () {
+            if (!confirm('确定删除该购物车项？')) {
+                return;
+            }
+            try {
+                await request('/api/v1/cart/items/' + itemId, 'DELETE');
+                location.reload();
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+    });
+</script>
+</body>
+</html>

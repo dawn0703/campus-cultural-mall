@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.edu.qhucraft.catalog.persistence.ProductMapper">
+
+    <sql id="onSaleFilter">
+        <if test="categoryIds != null and categoryIds.size() > 0">
+            AND p.category_id IN
+            <foreach collection="categoryIds" item="cid" open="(" separator="," close=")">
+                #{cid}
+            </foreach>
+        </if>
+        <if test="formId != null">
+            AND p.form_id = #{formId}
+        </if>
+        <if test="keyword != null">
+            AND p.name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+        </if>
+    </sql>
+
+    <select id="countOnSaleProducts" resultType="long">
+        SELECT COUNT(*)
+        FROM product p
+        WHERE p.status = 'ON_SALE'
+        <include refid="onSaleFilter"/>
+    </select>
+
+    <select id="searchOnSaleProducts" resultType="cn.edu.qhucraft.catalog.persistence.row.ProductSummaryRow">
+        SELECT p.id,
+               p.name,
+               p.category_id,
+               p.form_id,
+               (SELECT MIN(s.price)
+                FROM product_sku s
+                WHERE s.product_id = p.id
+                  AND s.status = 'ACTIVE') AS min_price
+        FROM product p
+        WHERE p.status = 'ON_SALE'
+        <include refid="onSaleFilter"/>
+        <choose>
+            <when test="sort == 'PRICE_ASC'">
+                ORDER BY min_price IS NULL, min_price ASC, p.id DESC
+            </when>
+            <when test="sort == 'PRICE_DESC'">
+                ORDER BY min_price IS NULL, min_price DESC, p.id DESC
+            </when>
+            <otherwise>
+                ORDER BY p.created_at DESC, p.id DESC
+            </otherwise>
+        </choose>
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="findOnSaleById" resultType="cn.edu.qhucraft.catalog.persistence.row.ProductDetailRow">
+        SELECT p.id,
+               p.category_id,
+               p.form_id,
+               p.name,
+               p.description,
+               p.status,
+               c.name AS category_name,
+               f.name AS form_name
+        FROM product p
+        LEFT JOIN category c ON c.id = p.category_id
+        LEFT JOIN product_form f ON f.id = p.form_id
+        WHERE p.id = #{id}
+          AND p.status = 'ON_SALE'
+    </select>
+
+    <select id="findById" resultType="cn.edu.qhucraft.catalog.persistence.row.ProductDetailRow">
+        SELECT p.id,
+               p.category_id,
+               p.form_id,
+               p.name,
+               p.description,
+               p.status,
+               c.name AS category_name,
+               f.name AS form_name
+        FROM product p
+        LEFT JOIN category c ON c.id = p.category_id
+        LEFT JOIN product_form f ON f.id = p.form_id
+        WHERE p.id = #{id}
+    </select>
+
+    <insert id="insertProduct" parameterType="cn.edu.qhucraft.catalog.persistence.row.ProductRow">
+        INSERT INTO product (category_id, form_id, name, description, status)
+        VALUES (#{categoryId}, #{formId}, #{name}, #{description}, #{status})
+    </insert>
+
+    <select id="lastInsertId" resultType="long">
+        SELECT LAST_INSERT_ID()
+    </select>
+
+    <update id="updateProductMetadata">
+        UPDATE product
+        SET name = #{name},
+            category_id = #{categoryId},
+            form_id = #{formId},
+            description = #{description}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateProductStatus">
+        UPDATE product
+        SET status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <select id="categoryExists" resultType="boolean">
+        SELECT COUNT(1) > 0
+        FROM category
+        WHERE id = #{id}
+          AND status = 'ACTIVE'
+    </select>
+
+    <select id="formExists" resultType="boolean">
+        SELECT COUNT(1) > 0
+        FROM product_form
+        WHERE id = #{id}
+    </select>
+
+    <sql id="adminFilter">
+        <if test="keyword != null">
+            AND p.name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+        </if>
+        <if test="status != null and status != ''">
+            AND p.status = #{status}
+        </if>
+    </sql>
+
+    <select id="countAdminProducts" resultType="long">
+        SELECT COUNT(*)
+        FROM product p
+        <include refid="adminFilter"/>
+    </select>
+
+    <select id="searchAdminProducts" resultType="cn.edu.qhucraft.catalog.persistence.row.AdminProductRow">
+        SELECT p.id,
+               p.name,
+               p.status,
+               c.name AS category_name,
+               f.name AS form_name,
+               (SELECT COUNT(*) FROM product_sku s WHERE s.product_id = p.id) AS sku_count,
+               (SELECT MIN(s.price)
+                FROM product_sku s
+                WHERE s.product_id = p.id
+                  AND s.status = 'ACTIVE') AS min_price
+        FROM product p
+        LEFT JOIN category c ON c.id = p.category_id
+        LEFT JOIN product_form f ON f.id = p.form_id
+        <include refid="adminFilter"/>
+        ORDER BY p.updated_at DESC, p.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+</mapper>

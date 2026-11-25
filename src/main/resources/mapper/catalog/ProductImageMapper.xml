@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.edu.qhucraft.catalog.persistence.ProductImageMapper">
+
+    <select id="listByProduct" resultType="cn.edu.qhucraft.catalog.persistence.row.ImageRow">
+        SELECT id, image_url, sort_order
+        FROM product_image
+        WHERE product_id = #{productId}
+        ORDER BY sort_order, id
+    </select>
+
+    <insert id="insertImage">
+        INSERT INTO product_image (product_id, image_url, alt_text, sort_order)
+        VALUES (#{productId}, #{imageUrl}, #{altText}, #{sortOrder})
+    </insert>
+
+    <select id="maxSortOrder" resultType="java.lang.Integer">
+        SELECT MAX(sort_order)
+        FROM product_image
+        WHERE product_id = #{productId}
+    </select>
+
+</mapper>
