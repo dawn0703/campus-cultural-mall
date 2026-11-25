@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>后台商品管理 · 青大文创</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/catalog.css}">
+</head>
+<body>
+<header class="site-header">
+    <h1>后台商品管理</h1>
+    <p class="subtitle">商品、款式与库存维护；价格与库存以数据库为准</p>
+</header>
+<main>
+    <section class="card filter-bar">
+        <form method="get" th:action="@{/admin/products}">
+            <div class="filter-row">
+                <label for="keyword">关键词</label>
+                <input id="keyword" name="keyword" type="text" th:value="${keyword}" placeholder="搜索商品名称">
+
+                <label for="status">状态</label>
+                <select id="status" name="status">
+                    <option value="">全部状态</option>
+                    <option value="DRAFT" th:selected="${status != null and status == 'DRAFT'}">草稿</option>
+                    <option value="ON_SALE" th:selected="${status != null and status == 'ON_SALE'}">在售</option>
+                    <option value="OFF_SALE" th:selected="${status != null and status == 'OFF_SALE'}">已下架</option>
+                </select>
+
+                <button type="submit" class="btn">筛选</button>
+                <a class="btn secondary" th:href="@{/admin/categories}">分类管理</a>
+                <a class="btn secondary" th:href="@{/admin/products/new}">新建商品</a>
+            </div>
+        </form>
+    </section>
+
+    <section th:if="${page.items.isEmpty()}">
+        <div class="card empty-state">
+            <p>暂无符合条件的商品。</p>
+            <a th:href="@{/admin/products}">清除筛选条件</a>
+        </div>
+    </section>
+
+    <section th:unless="${page.items.isEmpty()}">
+        <div class="card">
+            <table class="sku-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>商品名称</th>
+                    <th>分类</th>
+                    <th>形式</th>
+                    <th>状态</th>
+                    <th>款式数</th>
+                    <th>最低价</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${page.items}">
+                    <td th:text="${item.id}">1</td>
+                    <td th:text="${item.name}">商品名称</td>
+                    <td th:text="${item.categoryName} ?: '—'">分类</td>
+                    <td th:text="${item.formName} ?: '—'">形式</td>
+                    <td>
+                        <span class="badge" th:switch="${item.status}">
+                            <span th:case="'ON_SALE'">在售</span>
+                            <span th:case="'DRAFT'">草稿</span>
+                            <span th:case="'OFF_SALE'">已下架</span>
+                            <span th:case="*" th:text="${item.status}">状态</span>
+                        </span>
+                    </td>
+                    <td th:text="${item.skuCount}">0</td>
+                    <td class="price" th:if="${item.minPrice != null}" th:text="'¥' + ${item.minPrice}">¥0.00</td>
+                    <td class="muted" th:unless="${item.minPrice}">价格待上架</td>
+                    <td>
+                        <a th:href="@{/admin/products/{id}/edit(id=${item.id})}">编辑</a>
+                        <a th:href="@{/products/{id}(id=${item.id})}">查看详情</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <nav class="pager">
+            <span class="page-info">第 <span th:text="${page.page}">1</span> 页 / 共
+                <span th:text="${(page.total + page.size - 1) / page.size}">1</span> 页，
+                共 <span th:text="${page.total}">0</span> 件</span>
+            <span class="pager-links">
+                <a th:if="${page.page > 1}"
+                   th:href="@{/admin/products(page=${page.page - 1}, keyword=${keyword}, status=${status})}">上一页</a>
+                <a th:if="${page.page * page.size < page.total}"
+                   th:href="@{/admin/products(page=${page.page + 1}, keyword=${keyword}, status=${status})}">下一页</a>
+            </span>
+        </nav>
+    </section>
+
+    <p><a th:href="@{/}">返回首页</a></p>
+</main>
+<footer class="site-footer">后台商品与款式库存由 WRH 模块维护。</footer>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.edu.qhucraft.cart.persistence.CartItemMapper">
+
+    <sql id="viewColumns">
+        ci.id,
+        s.id AS sku_id,
+        p.name AS product_name,
+        s.spec_label,
+        s.color,
+        s.size_label,
+        s.capacity_ml,
+        s.price,
+        s.stock,
+        p.status AS product_status,
+        s.status AS sku_status,
+        ci.quantity
+    </sql>
+
+    <select id="listByUser" resultType="cn.edu.qhucraft.cart.persistence.row.CartItemViewRow">
+        SELECT <include refid="viewColumns"/>
+        FROM cart_item ci
+        JOIN product_sku s ON s.id = ci.sku_id
+        JOIN product p ON p.id = s.product_id
+        WHERE ci.user_id = #{userId}
+        ORDER BY ci.id
+    </select>
+
+    <select id="findViewById" resultType="cn.edu.qhucraft.cart.persistence.row.CartItemViewRow">
+        SELECT <include refid="viewColumns"/>
+        FROM cart_item ci
+        JOIN product_sku s ON s.id = ci.sku_id
+        JOIN product p ON p.id = s.product_id
+        WHERE ci.user_id = #{userId}
+          AND ci.id = #{id}
+    </select>
+
+    <select id="findByUserAndSku" resultType="cn.edu.qhucraft.cart.persistence.row.CartItemRow">
+        SELECT id, user_id, sku_id, quantity
+        FROM cart_item
+        WHERE user_id = #{userId}
+          AND sku_id = #{skuId}
+    </select>
+
+    <select id="lockByUserAndSku" resultType="cn.edu.qhucraft.cart.persistence.row.CartItemRow">
+        SELECT id, user_id, sku_id, quantity
+        FROM cart_item
+        WHERE user_id = #{userId}
+          AND sku_id = #{skuId}
+        FOR UPDATE
+    </select>
+
+    <select id="findSkuForAdd" resultType="cn.edu.qhucraft.cart.persistence.row.SkuCheckRow">
+        SELECT s.id AS sku_id,
+               p.status AS product_status,
+               s.status AS sku_status
+        FROM product_sku s
+        JOIN product p ON p.id = s.product_id
+        WHERE s.id = #{skuId}
+    </select>
+
+    <insert id="insertItem" parameterType="cn.edu.qhucraft.cart.persistence.row.CartItemRow">
+        INSERT INTO cart_item (user_id, sku_id, quantity)
+        VALUES (#{userId}, #{skuId}, #{quantity})
+    </insert>
+
+    <update id="increaseQuantity">
+        UPDATE cart_item
+        SET quantity = quantity + #{delta}
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND quantity + #{delta} &lt;= 99
+    </update>
+
+    <update id="updateQuantity">
+        UPDATE cart_item
+        SET quantity = #{quantity}
+        WHERE user_id = #{userId}
+          AND id = #{id}
+    </update>
+
+    <delete id="remove">
+        DELETE FROM cart_item
+        WHERE user_id = #{userId}
+          AND id = #{id}
+    </delete>
+
+</mapper>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>后台分类管理 · 青大文创</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/catalog.css}">
+</head>
+<body>
+<header class="site-header">
+    <h1>后台分类管理</h1>
+    <p class="subtitle">两级分类；根分类不设父级，子类的父级必须是根分类，系统校验环路与编码唯一</p>
+</header>
+<main>
+    <section class="card">
+        <h2 id="form-title">新增分类</h2>
+        <form id="category-form">
+            <input type="hidden" id="category-id">
+            <div class="filter-row">
+                <label for="name">分类名称</label>
+                <input id="name" required maxlength="50">
+
+                <label for="code">分类编码</label>
+                <input id="code" required maxlength="40" placeholder="ASCII 编码">
+
+                <label for="parentId">父级（可空=根分类）</label>
+                <select id="parentId">
+                    <option value="">无（根分类）</option>
+                    <option th:each="c : ${categories}" th:if="${c.parentId == null}"
+                            th:value="${c.id}" th:text="${c.name}"></option>
+                </select>
+            </div>
+            <p class="action-bar">
+                <button type="submit" class="btn" id="category-submit">新增分类</button>
+                <button type="button" class="btn secondary" id="category-cancel" style="display:none">取消编辑</button>
+                <a class="btn secondary" th:href="@{/admin/products}">返回商品列表</a>
+            </p>
+        </form>
+    </section>
+
+    <section class="card">
+        <table class="sku-table">
+            <thead>
+            <tr><th>ID</th><th>名称</th><th>编码</th><th>父级</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="c : ${categories}"
+                th:attr="data-id=${c.id},data-name=${c.name},data-code=${c.code},data-parent=${c.parentId}">
+                <td th:text="${c.id}">1</td>
+                <td th:text="${c.name}">分类名</td>
+                <td th:text="${c.code}">code</td>
+                <td th:text="${c.parentId == null} ? '根分类' : c.parentId">父级</td>
+                <td><button class="link-btn" data-action="edit">编辑</button></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <p><a th:href="@{/}">返回首页</a></p>
+</main>
+<footer class="site-footer">分类由 WRH 模块维护；两级结构与防环校验在服务端完成。</footer>
+
+<script th:inline="javascript">
+    const allCategories = /*[[${categories}]]*/ [];
+    const parentName = function (parentId) {
+        if (parentId == null || parentId === '') return '根分类';
+        const parent = allCategories.find(c => String(c.id) === String(parentId));
+        return parent ? parent.name : '#' + parentId;
+    };
+
+    function csrfToken() {
+        const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    async function request(url, method, body) {
+        const opts = { method: method, headers: { 'X-XSRF-TOKEN': csrfToken() } };
+        if (body) {
+            opts.headers['Content-Type'] = 'application/json';
+            opts.body = JSON.stringify(body);
+        }
+        const res = await fetch(url, opts);
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+            throw new Error(data && data.message ? data.message : ('请求失败 ' + res.status));
+        }
+        return data;
+    }
+
+    // 父级列显示名称
+    document.querySelectorAll('tbody tr[data-id]').forEach(function (row) {
+        const parentCell = row.children[3];
+        parentCell.textContent = parentName(row.getAttribute('data-parent'));
+    });
+
+    const form = document.getElementById('category-form');
+    const title = document.getElementById('form-title');
+    const submit = document.getElementById('category-submit');
+    const cancel = document.getElementById('category-cancel');
+
+    function resetForm() {
+        form.reset();
+        document.getElementById('category-id').value = '';
+        title.textContent = '新增分类';
+        submit.textContent = '新增分类';
+        cancel.style.display = 'none';
+    }
+
+    cancel.addEventListener('click', resetForm);
+
+    document.querySelectorAll('[data-action="edit"]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const row = btn.closest('tr');
+            document.getElementById('category-id').value = row.getAttribute('data-id');
+            document.getElementById('name').value = row.getAttribute('data-name');
+            document.getElementById('code').value = row.getAttribute('data-code');
+            document.getElementById('parentId').value = row.getAttribute('data-parent') || '';
+            title.textContent = '编辑分类 #' + row.getAttribute('data-id');
+            submit.textContent = '保存分类';
+            cancel.style.display = 'inline-block';
+        });
+    });
+
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const id = document.getElementById('category-id').value;
+        const body = {
+            name: document.getElementById('name').value.trim(),
+            code: document.getElementById('code').value.trim(),
+            parentId: document.getElementById('parentId').value === '' ? null : Number(document.getElementById('parentId').value)
+        };
+        try {
+            if (id === '') {
+                await request('/api/v1/admin/categories', 'POST', body);
+            } else {
+                await request('/api/v1/admin/categories/' + id, 'PUT', body);
+            }
+            location.reload();
+        } catch (err) {
+            alert(err.message);
+        }
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.edu.qhucraft.favorite.persistence.FavoriteMapper">
+
+    <select id="countByUser" resultType="long">
+        SELECT COUNT(*)
+        FROM favorite
+        WHERE user_id = #{userId}
+    </select>
+
+    <select id="listByUser" resultType="cn.edu.qhucraft.favorite.persistence.row.FavoriteProductRow">
+        SELECT p.id,
+               p.name,
+               (SELECT MIN(s.price)
+                FROM product_sku s
+                WHERE s.product_id = p.id
+                  AND s.status = 'ACTIVE') AS min_price,
+               p.category_id,
+               p.form_id,
+               p.status
+        FROM favorite f
+        JOIN product p ON p.id = f.product_id
+        WHERE f.user_id = #{userId}
+        ORDER BY f.created_at DESC, f.product_id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="findProductStatus" resultType="java.lang.String">
+        SELECT status
+        FROM product
+        WHERE id = #{productId}
+    </select>
+
+    <insert id="insertFavorite">
+        INSERT INTO favorite (user_id, product_id)
+        VALUES (#{userId}, #{productId})
+    </insert>
+
+    <delete id="deleteFavorite">
+        DELETE FROM favorite
+        WHERE user_id = #{userId}
+          AND product_id = #{productId}
+    </delete>
+
+</mapper>
