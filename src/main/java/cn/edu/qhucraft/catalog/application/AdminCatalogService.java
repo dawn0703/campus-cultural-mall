@@ -16,6 +16,8 @@ import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.StatusUpdate;
 import cn.edu.qhucraft.catalog.web.AdminCatalogDtos.StockAdjustment;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 /**
  * 后台商品/SKU/图片写服务契约。实现仅在 mysql profile 装配。
  *
@@ -53,4 +55,10 @@ public interface AdminCatalogService {
 
     /** 更新分类，防止父子环路。 */
     CategoryView updateCategory(long id, CategoryWrite request);
+
+    /** 全部分类（含禁用），供后台维护下拉与列表使用。 */
+    List<CategoryView> listCategoriesAdmin();
+
+    /** 新增分类；父级存在且不构成环路，编码唯一。 */
+    CategoryView createCategory(CategoryWrite request);
 }

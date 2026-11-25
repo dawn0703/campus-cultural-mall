@@ -96,4 +96,14 @@ public class AdminCatalogApiController {
     public ApiResponse<Object> updateCategory(@PathVariable long id, @Valid @RequestBody CategoryWrite request) {
         return ApiResponse.ok(service().updateCategory(id, request));
     }
+
+    @GetMapping("/categories")
+    public ApiResponse<Object> listCategories() {
+        return ApiResponse.ok(service().listCategoriesAdmin());
+    }
+
+    @PostMapping("/categories")
+    public ApiResponse<Object> createCategory(@Valid @RequestBody CategoryWrite request) {
+        return ApiResponse.ok(service().createCategory(request));
+    }
 }

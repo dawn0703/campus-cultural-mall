@@ -17,10 +17,18 @@
 - 种子：3 用户（member1/member2/admin1，BCrypt 哈希在脚本内，本地明文见本机凭据文件）、6 商品（4 在售/1 下架/1 草稿）、9 SKU（含零库存款、禁用款）、1 张占位相对路径图、3 条购物车、3 条收藏。
 - 已直连库并经公开接口核对：在售过滤、父分类展开子类、关键词搜索、ACTIVE SKU 最低价、禁用 SKU 排除、价格升序、跨用户购物车隔离、收藏在售/下架标注；CHECK 与唯一键边界（数量 1-99、同款 UK、收藏主键、价格>0、库存>=0、sku_code 唯一）均被数据库拒绝。
 - 修复：`ProductMapper.xml` 的 LIKE `ESCAPE '\'` 在 MySQL 字符串中反斜杠被当作转义符导致 1064 语法错误，改为 `ESCAPE '\\'`。
-- 仍待：登录实现后做购物车/收藏/后台写接口的 HTTP 登录态联调；同款合并并发、防超卖、与 Zhang 库存事务联调。
-- Service 层集成测试（mysql profile，`DB_URL` 环境变量存在才运行，否则跳过；`@Transactional` 回滚不污染种子）：`CatalogServiceIT` 3 项、`CartServiceIT` 4 项、`FavoriteServiceIT` 3 项，连库实跑全绿；默认 `mvn verify` 无库环境下 29 项 scaffold 全绿、IT 跳过。
+- 仍待：登录实现后做购物车/收藏/后台写接口的 HTTP 登录态联调；与 Zhang 库存事务端到端联调。同款合并并发、库存防超卖已由本地并发集成测试覆盖（见下）。
+- Service 层集成测试（mysql profile，`DB_URL` 环境变量存在才运行，否则跳过；`@Transactional` 回滚不污染种子，并发类在 finally 手动清理）：`CatalogServiceIT` 3 项、`CartServiceIT` 4 项、`FavoriteServiceIT` 3 项、`AdminCatalogServiceIT` 7 项、`CartMergeConcurrencyIT` 1 项、`InventoryConcurrencyIT` 1 项，连库实跑全绿（共 19 项）；默认 `mvn verify` 无库环境下 29 项 scaffold 全绿、IT 跳过。
 - 本轮 IT 暴露并修复的真实缺陷：① `FavoriteMapper.listByUser` 的 `min_price` 列位置与 `FavoriteProductRow` 构造器参数错位，字符串状态列被装入 long 字段；② `findSkuForAdd` 复用 12 字段视图行导致列错位，已抽出精简校验行 `SkuCheckRow`；③ record 不可变、无 setter，`useGeneratedKeys` 无法回写自增主键，购物车插入改为同事务锁回该行取 id。
 - 后台写侧主键回写已修复：`insertProduct`/`insertSku` 去掉 `useGeneratedKeys`，插入后在同一事务连接内用 `LAST_INSERT_ID()` 取回主键（`ProductMapper.lastInsertId`/`ProductSkuMapper.lastInsertId`），`createProduct`/`createSku` 返回真实自增 id。`AdminCatalogServiceIT` 连库通过（新建商品含初始 SKU、已有商品加 SKU 均回写真实 id）。
 - 后台写表单页面已实现：`/admin/products/new`（商品+初始 SKU 创建）、`/admin/products/{id}/edit`（元数据保存、上下架、SKU 新增/编辑、库存调整、图片上传），原生 JS fetch 带 CSRF；新增后台详情查询 `AdminCatalogService.getProduct`（不限状态、含禁用 SKU 与图片），`AdminCatalogServiceIT` 已覆盖。登录态 HTTP 联调待登录实现后补。
+
+## 收尾小项（2026-11-25，任务 #25）
+
+- 注释清理：移除 cart/catalog/favorite 三个 `persistence/package-info.java` 中过时的 `TODO(WRH)` 占位注释，保留边界说明。
+- 分类维护后端：`CategoryMapper`/XML 补全量查询、新增分类与 `LAST_INSERT_ID()` 取回主键；`AdminCatalogService` 补 `listCategoriesAdmin()`、`createCategory(CategoryWrite)`；抽出公共父级校验 `validateCategoryParent`（自身环、父级不存在、子类成环、二级父级必须为根）；Controller 补 `GET/POST /api/v1/admin/categories`。后台分类页 `/admin/categories`（新建/编辑共用表单，父级下拉仅列根分类，原生 JS fetch 带 CSRF）。`AdminCatalogServiceIT` 覆盖新建回写、编码唯一冲突、三级父级非法、父子环路。
+- 并发争抢测试：`CartMergeConcurrencyIT`（多线程对同一用户同一 SKU 加购，断言合并为单行、数量等于成功请求数、不超 99）；`InventoryConcurrencyIT`（并发扣减，成功数不超过初始库存、剩余库存不为负，finally 归还）。
+- 并发死锁处理：并发首次插入同一唯一键时 InnoDB 会仲裁死锁，已将购物车事务逻辑抽到 `CartTxService`，`CartServiceImpl.add` 在事务边界外对 `ConcurrencyFailureException`（死锁/锁等待）做有限次重试（3 次、退避 20ms），业务校验类异常不重试。
+- 验证：连库 19 项 IT 全绿；默认 `mvn verify` 29 项 scaffold 全绿；核对种子未被污染（购物车 3、收藏 3、SKU 1031 库存 15）。
 
 完成后补对应Service、Mapper、页面和测试，更新docs/FEATURE_STATUS.md，通过PR合并。不要把501改成无实际数据库操作的成功响应。

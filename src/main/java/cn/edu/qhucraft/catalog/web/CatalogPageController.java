@@ -155,6 +155,19 @@ public class CatalogPageController {
         return "catalog/admin-product-edit";
     }
 
+    @GetMapping("/admin/categories")
+    public String adminCategories(Model model) {
+        AdminCatalogService admin = adminServiceProvider.getIfAvailable();
+        if (admin == null) {
+            return module(model, "后台分类管理（开发模块）",
+                    List.of("分类新增/编辑", "父子两级与环路校验"),
+                    List.of("GET /api/v1/admin/categories", "POST /api/v1/admin/categories",
+                            "PUT /api/v1/admin/categories/{id}"));
+        }
+        model.addAttribute("categories", admin.listCategoriesAdmin());
+        return "catalog/admin-categories";
+    }
+
     private String module(Model model, String title, List<String> features, List<String> endpoints) {
         model.addAttribute("title", title);
         model.addAttribute("owner", OWNER);
