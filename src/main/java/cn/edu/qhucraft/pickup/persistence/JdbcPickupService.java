@@ -44,6 +44,11 @@ public class JdbcPickupService implements PickupService {
     @Override public List<SlotView> listAvailableSlots(long id, LocalDate date) {
         return db.query("SELECT s.id FROM pickup_slot s JOIN pickup_point p ON p.id=s.point_id WHERE s.point_id=? AND p.status='ACTIVE' AND s.status='OPEN' AND s.starts_at>=? AND s.starts_at<? AND s.starts_at>CONVERT_TZ(UTC_TIMESTAMP(),'+00:00','+08:00') AND s.booked_count<s.capacity ORDER BY s.starts_at,s.id", (r,n)->slot(r.getLong(1)), id,date.atStartOfDay(),date.plusDays(1).atStartOfDay());
     }
+    @Override public List<SlotView> listSlotsForAdmin(long id, LocalDate date) {
+        point(id);
+        return db.query("SELECT id,point_id,starts_at,ends_at,capacity,booked_count,status FROM pickup_slot WHERE point_id=? AND starts_at>=? AND starts_at<? ORDER BY starts_at,id", (r,n) ->
+                new SlotView(r.getLong(1),r.getLong(2),r.getTimestamp(3).toLocalDateTime().atZone(ZONE).toOffsetDateTime(),r.getTimestamp(4).toLocalDateTime().atZone(ZONE).toOffsetDateTime(),r.getInt(5),r.getInt(6),r.getString(7)), id,date.atStartOfDay(),date.plusDays(1).atStartOfDay());
+    }
     @Override @Transactional public PointView createPoint(PointWrite w) {
         checkText(w.name(),80); checkText(w.address(),255); checkNote(w.openingNote());
         var key = new GeneratedKeyHolder();

@@ -15,6 +15,8 @@ public interface PickupService {
 
     List<PickupDtos.SlotView> listAvailableSlots(long pointId, LocalDate date);
 
+    List<PickupDtos.SlotView> listSlotsForAdmin(long pointId, LocalDate date);
+
     PickupDtos.PointView createPoint(PickupDtos.PointWrite write);
 
     PickupDtos.PointView updatePoint(long pointId, PickupDtos.PointUpdate update);

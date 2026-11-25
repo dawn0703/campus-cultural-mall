@@ -30,6 +30,12 @@ class PickupMySqlTest {
             assertThrows(DomainException.class,()->capacity.reserve(slot.id()));
             capacity.release(slot.id());
             assertThrows(DomainException.class,()->capacity.release(slot.id()));
+            assertEquals(1, service.listSlotsForAdmin(point.id(),start.toLocalDate()).size());
+            capacity.reserve(slot.id());
+            assertThrows(DomainException.class,()->service.updateSlot(slot.id(),new SlotUpdate(0,"OPEN")));
+            service.updateSlot(slot.id(),new SlotUpdate(1,"CLOSED"));
+            assertEquals("CLOSED",service.listSlotsForAdmin(point.id(),start.toLocalDate()).get(0).status());
+            assertTrue(service.listAvailableSlots(point.id(),start.toLocalDate()).isEmpty());
             status.setRollbackOnly();
         });
     }

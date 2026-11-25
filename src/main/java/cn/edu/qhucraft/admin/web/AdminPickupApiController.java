@@ -19,7 +19,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
 
 import java.util.List;
 
@@ -67,6 +70,12 @@ public class AdminPickupApiController {
     public ApiResponse<PickupDtos.SlotView> createSlot(@PathVariable long id,
                                           @Valid @RequestBody PickupDtos.SlotWrite write) {
         return ApiResponse.ok(service().createSlot(id, write));
+    }
+
+    @GetMapping("/pickup-points/{id}/slots")
+    public ApiResponse<List<PickupDtos.SlotView>> listSlots(@PathVariable long id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return ApiResponse.ok(service().listSlotsForAdmin(id, date));
     }
 
     @PatchMapping("/pickup-slots/{id}")
