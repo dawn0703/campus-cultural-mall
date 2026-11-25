@@ -5,10 +5,10 @@ team:
     github: dawn0703
     branch: zhang/core
   WRH:
-    github: null
+    github: wrh1014
     branch: wrh/catalog
   MZC:
-    github: null
+    github: aiko-sudo
     branch: mzc/pickup
 ownership:
   Zhang:

@@ -1,0 +1,95 @@
+{
+  "date": "2026-11-25",
+  "verification": "mvn verify, RUN_MYSQL_TESTS=true; isolated disposable MySQL8 schema",
+  "suites": [
+    {
+      "name": "cn.edu.qhucraft.auth.DatabaseAuthServiceTest",
+      "tests": "13",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.auth.LoginThrottleTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.catalog.CatalogPageScaffoldTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.catalog.CatalogScaffoldTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.CoreSecurityTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.order.MySqlCoreIntegrationTest",
+      "tests": "15",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.order.MySqlOrderLifecycleTest",
+      "tests": "16",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.order.OrderCommandsTest",
+      "tests": "18",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.order.OrderQueriesTest",
+      "tests": "10",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.pickup.PickupScaffoldTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.ScaffoldBoundaryTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "totals": {
+    "tests": 104,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "javascript_syntax_blocks": 9,
+  "production_pickup_adapters": "not submitted; SQL contract adapters only in test class",
+  "browser_e2e": "not verified",
+  "grant_revoke": "PASS; temporary user cleaned",
+  "live_http_requests": 28,
+  "live_fixture_account_removed": true
+}

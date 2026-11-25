@@ -59,65 +59,55 @@
         <p class="muted">数量范围 1–99；同款商品在购物车中合并为一条。</p>
     </section>
 
-    <p><a th:href="@{/products}">继续购物</a> · <a th:href="@{/}">返回首页</a></p>
+    <p><a th:href="@{/products}">继续购物</a> · <a th:href="@{/checkout}">去结算</a> · <a th:href="@{/orders}">我的订单</a> · <a th:href="@{/}">返回首页</a></p>
 </main>
 <footer class="site-footer">购物车由 WRH 模块维护，结算与扣库存由订单事务处理。</footer>
 
+<script th:src="@{/js/api.js}" defer></script>
 <script th:inline="javascript">
-    function csrfToken() {
-        const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
-        return match ? decodeURIComponent(match[1]) : '';
-    }
-
-    async function request(url, method, body) {
-        const opts = { method: method, headers: { 'X-XSRF-TOKEN': csrfToken() } };
-        if (body) {
-            opts.headers['Content-Type'] = 'application/json';
-            opts.body = JSON.stringify(body);
-        }
-        const res = await fetch(url, opts);
-        const data = await res.json().catch(() => null);
-        if (!res.ok) {
-            throw new Error(data && data.message ? data.message : ('请求失败 ' + res.status));
-        }
-        return data;
-    }
-
-    document.querySelectorAll('tr[data-id]').forEach(function (row) {
-        const itemId = row.getAttribute('data-id');
-        const qtyInput = row.querySelector('input.qty');
-        const subtotal = row.querySelector('.subtotal');
-        const price = parseFloat(subtotal.getAttribute('data-price'));
-        const qty = parseInt(subtotal.getAttribute('data-qty'), 10);
-        if (!isNaN(price) && !isNaN(qty)) {
-            subtotal.textContent = '¥' + (price * qty).toFixed(2);
-        }
-
-        qtyInput.addEventListener('change', async function () {
-            const quantity = parseInt(qtyInput.value, 10);
-            if (isNaN(quantity) || quantity < 1 || quantity > 99) {
-                alert('数量须在 1 到 99 之间');
-                qtyInput.value = qtyInput.defaultValue;
-                return;
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('tr[data-id]').forEach(function (row) {
+            var itemId = row.getAttribute('data-id');
+            var qtyInput = row.querySelector('input.qty');
+            var subtotal = row.querySelector('.subtotal');
+            var price = parseFloat(subtotal.getAttribute('data-price'));
+            var qty = parseInt(subtotal.getAttribute('data-qty'), 10);
+            if (!isNaN(price) && !isNaN(qty)) {
+                subtotal.textContent = '¥' + (price * qty).toFixed(2);
             }
-            try {
-                await request('/api/v1/cart/items/' + itemId, 'PATCH', { quantity: quantity });
-                location.reload();
-            } catch (err) {
-                alert(err.message);
-                qtyInput.value = qtyInput.defaultValue;
-            }
-        });
 
-        row.querySelector('[data-action="remove"]').addEventListener('click', async function () {
-            if (!confirm('确定删除该购物车项？')) {
-                return;
-            }
-            try {
-                await request('/api/v1/cart/items/' + itemId, 'DELETE');
-                location.reload();
-            } catch (err) {
-                alert(err.message);
+            qtyInput.addEventListener('change', async function () {
+                var quantity = parseInt(qtyInput.value, 10);
+                if (isNaN(quantity) || quantity < 1 || quantity > 99) {
+                    alert('数量须在 1 到 99 之间');
+                    qtyInput.value = qtyInput.defaultValue;
+                    return;
+                }
+                try {
+                    await window.mallApi.request('/api/v1/cart/items/' + itemId, {
+                        method: 'PATCH',
+                        body: { quantity: quantity }
+                    });
+                    window.location.reload();
+                } catch (err) {
+                    alert(err && err.message ? err.message : '更新数量失败');
+                    qtyInput.value = qtyInput.defaultValue;
+                }
+            });
+
+            var removeBtn = row.querySelector('[data-action="remove"]');
+            if (removeBtn) {
+                removeBtn.addEventListener('click', async function () {
+                    if (!confirm('确定删除该购物车项？')) {
+                        return;
+                    }
+                    try {
+                        await window.mallApi.request('/api/v1/cart/items/' + itemId, { method: 'DELETE' });
+                        window.location.reload();
+                    } catch (err) {
+                        alert(err && err.message ? err.message : '删除失败');
+                    }
+                });
             }
         });
     });

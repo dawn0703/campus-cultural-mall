@@ -40,10 +40,12 @@ public class GlobalExceptionAdvice {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidation(MethodArgumentNotValidException ex) {
         String msg = ex.getBindingResult().getFieldErrors().stream()
-                .map(FieldError::getField)
+                .map(error -> "password".equals(error.getField()) ? "密码须为8～72位且不能为空" :
+                        "username".equals(error.getField()) ? "用户名须为3～40位字母、数字或下划线" :
+                        "displayName".equals(error.getField()) ? "显示名称不能为空且最多60位" : "字段不符合要求：" + error.getField())
                 .distinct()
                 .collect(Collectors.joining(","));
-        return ResponseEntity.badRequest().body(ApiResponse.error("INVALID_ARGUMENT", "Invalid fields: " + msg));
+        return ResponseEntity.badRequest().body(ApiResponse.error("INVALID_ARGUMENT", msg));
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class, IllegalArgumentException.class,

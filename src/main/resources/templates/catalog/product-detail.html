@@ -24,7 +24,6 @@
             <p class="price big" th:if="${detail.product.minPrice != null}"
                th:text="'¥' + ${detail.product.minPrice}">¥0.00 起</p>
             <p class="muted" th:unless="${detail.product.minPrice}">暂无可售款式</p>
-            <p class="muted" th:if="${detail.product.description != null}" th:text="${detail.product.description}"></p>
         </section>
 
         <section class="card" th:if="${!detail.images.isEmpty()}">
@@ -57,13 +56,121 @@
             </table>
         </section>
 
-        <section class="card action-bar">
-            <a class="btn" th:href="@{/cart}">加入购物车（待 W03 接入）</a>
-            <a class="btn secondary" th:href="@{/favorites}">收藏（待 W04 接入）</a>
-            <a th:href="@{/products}">返回列表</a>
+        <section class="card action-bar" th:if="${!detail.skus.isEmpty()}">
+            <div class="field">
+                <label for="sku-select">选择款式</label>
+                <select id="sku-select">
+                    <option th:each="sku : ${detail.skus}"
+                            th:value="${sku.id}"
+                            th:text="${sku.spec} + ' · ¥' + ${sku.price} + ' · 库存 ' + ${sku.stock}">
+                    </option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="sku-quantity">数量</label>
+                <input id="sku-quantity" type="number" min="1" max="99" value="1">
+            </div>
+            <div class="actions">
+                <button id="add-to-cart" class="btn" type="button">加入购物车</button>
+                <button id="add-favorite" class="btn secondary" type="button">收藏</button>
+            </div>
+            <div id="detail-alert" class="alert" role="alert" hidden></div>
+            <p class="hint" id="login-hint" hidden>
+                请先 <a th:href="@{/login}">登录</a> 后再加入购物车或收藏。
+            </p>
         </section>
+
+        <section class="card action-bar" th:if="${detail.skus.isEmpty()}">
+            <p class="muted">暂无可售款式，无法加入购物车。</p>
+        </section>
+
+        <p><a th:href="@{/products}">返回列表</a></p>
     </div>
 </main>
 <footer class="site-footer">商品、款式与库存由 WRH 模块维护。</footer>
+
+<script th:inline="javascript">
+    window.__productId = /*[[${detail != null ? detail.product.id : null}]]*/ null;
+</script>
+<script th:src="@{/js/api.js}" defer></script>
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        var productId = window.__productId;
+        var select = document.getElementById('sku-select');
+        var qtyInput = document.getElementById('sku-quantity');
+        var addBtn = document.getElementById('add-to-cart');
+        var favBtn = document.getElementById('add-favorite');
+        var alertEl = document.getElementById('detail-alert');
+        var loginHint = document.getElementById('login-hint');
+
+        function showError(message) {
+            if (!alertEl) { return; }
+            alertEl.textContent = message;
+            alertEl.hidden = false;
+        }
+
+        function clearError() {
+            if (!alertEl) { return; }
+            alertEl.hidden = true;
+            alertEl.textContent = '';
+        }
+
+        function handleAuthError(err) {
+            if (err && (err.status === 401 || err.status === 403)) {
+                if (loginHint) { loginHint.hidden = false; }
+                showError('请先登录后再操作。');
+                return true;
+            }
+            return false;
+        }
+
+        if (addBtn && select) {
+            addBtn.addEventListener('click', async function () {
+                clearError();
+                var skuId = parseInt(select.value, 10);
+                var quantity = parseInt(qtyInput.value, 10);
+                if (isNaN(skuId)) {
+                    showError('请选择款式');
+                    return;
+                }
+                if (isNaN(quantity) || quantity < 1 || quantity > 99) {
+                    showError('数量须在 1 到 99 之间');
+                    return;
+                }
+                addBtn.disabled = true;
+                try {
+                    await window.mallApi.request('/api/v1/cart/items', {
+                        method: 'POST',
+                        body: { skuId: skuId, quantity: quantity }
+                    });
+                    window.location.assign('/cart');
+                } catch (err) {
+                    if (!handleAuthError(err)) {
+                        showError(err && err.message ? err.message : '加入购物车失败');
+                    }
+                    addBtn.disabled = false;
+                }
+            });
+        }
+
+        if (favBtn && productId) {
+            favBtn.addEventListener('click', async function () {
+                clearError();
+                favBtn.disabled = true;
+                try {
+                    await window.mallApi.request('/api/v1/favorites/' + productId, {
+                        method: 'PUT'
+                    });
+                    favBtn.textContent = '已收藏';
+                } catch (err) {
+                    if (!handleAuthError(err)) {
+                        showError(err && err.message ? err.message : '收藏失败');
+                    }
+                    favBtn.disabled = false;
+                }
+            });
+        }
+    });
+</script>
 </body>
 </html>
