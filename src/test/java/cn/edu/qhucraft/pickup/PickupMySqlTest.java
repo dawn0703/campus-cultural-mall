@@ -14,14 +14,28 @@ import java.time.OffsetDateTime;
 import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@EnabledIfEnvironmentVariable(named="MZC_MYSQL_TEST", matches="true")
+@org.springframework.boot.test.context.SpringBootTest
+@org.springframework.test.context.ActiveProfiles("mysql")
+@EnabledIfEnvironmentVariable(named="RUN_MYSQL_TESTS", matches="true")
 class PickupMySqlTest {
+    @org.springframework.beans.factory.annotation.Autowired org.springframework.jdbc.core.JdbcTemplate db;
+    @org.springframework.beans.factory.annotation.Autowired JdbcPickupService service;
+    @org.springframework.beans.factory.annotation.Autowired JdbcSlotCapacityPort capacity;
+    @org.springframework.beans.factory.annotation.Autowired org.springframework.transaction.PlatformTransactionManager manager;
+    private void guard() {
+        String name=db.queryForObject("SELECT DATABASE()",String.class);
+        assertNotNull(name);assertTrue(name.matches("campus_test_[A-Za-z0-9_]+"));
+        Integer tables=db.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()",Integer.class);
+        if (tables!=null && tables==0) {
+            var pop=new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator();
+            pop.addScript(new org.springframework.core.io.FileSystemResource("database/001_schema.sql"));
+            pop.addScript(new org.springframework.core.io.FileSystemResource("database/002_categories.sql"));
+            pop.execute(java.util.Objects.requireNonNull(db.getDataSource()));
+        }
+    }
     @Test void slotOverlapAndCapacityUseRealDatabaseAndRollback() {
-        String url=System.getenv("MZC_DB_URL");
-        if (url==null || !url.matches("jdbc:mysql://(127\\.0\\.0\\.1|localhost):3307/campus_test_mzc(?:\\?.*)?")) throw new IllegalStateException("Dedicated local test database required");
-        var ds=new DriverManagerDataSource(url,"root",System.getenv("MZC_DB_PASSWORD"));
-        var db=new JdbcTemplate(ds); var service=new JdbcPickupService(db); var capacity=new JdbcSlotCapacityPort(db);
-        var tx=new TransactionTemplate(new DataSourceTransactionManager(ds));
+        guard();
+        var tx=new TransactionTemplate(manager);
         tx.executeWithoutResult(status -> {
             var point=service.createPoint(new PointWrite("测试自提点","测试地址",null));
             var start=OffsetDateTime.now(ZoneOffsetHolder.ZONE).plusDays(2).withNano(0);
@@ -44,11 +58,8 @@ class PickupMySqlTest {
         });
     }
     @Test void overlappingConcurrentCreationAllowsOnlyOne() throws Exception {
-        String url=System.getenv("MZC_DB_URL");
-        if (url==null || !url.matches("jdbc:mysql://(127\\.0\\.0\\.1|localhost):3307/campus_test_mzc(?:\\?.*)?")) throw new IllegalStateException("Dedicated local test database required");
-        var ds=new DriverManagerDataSource(url,"root",System.getenv("MZC_DB_PASSWORD"));
-        var db=new JdbcTemplate(ds); var service=new JdbcPickupService(db);
-        var tx=new TransactionTemplate(new DataSourceTransactionManager(ds));
+        guard();
+        var tx=new TransactionTemplate(manager);
         long point=tx.execute(status->service.createPoint(new PointWrite("并发测试点","测试地址",null)).id());
         var pool=Executors.newFixedThreadPool(2); var gate=new CountDownLatch(1);
         try {

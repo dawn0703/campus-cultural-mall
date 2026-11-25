@@ -356,7 +356,7 @@
                 hideAlert(actionAlert);
                 var slotId = Number(rescheduleForm.slotId.value);
                 if (!Number.isSafeInteger(slotId) || slotId <= 0) {
-                    showAlert(actionAlert, '请输入有效的时段 ID');
+                    showAlert(actionAlert, '请选择可用的自提时段');
                     return;
                 }
                 var btn = rescheduleForm.querySelector('button[type="submit"]');
@@ -474,7 +474,7 @@
 
         function validate(body) {
             if (!body.cartItemIds.length) { return '请选择至少一件商品'; }
-            if (!Number.isSafeInteger(body.slotId) || body.slotId <= 0) { return '请输入有效的取货时段 ID'; }
+            if (!Number.isSafeInteger(body.slotId) || body.slotId <= 0) { return '请选择可用的自提时段'; }
             if (!body.contactName) { return '请填写联系人'; }
             if (!body.contactPhone) { return '请填写联系电话'; }
             return null;

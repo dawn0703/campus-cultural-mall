@@ -1,21 +1,19 @@
-# 三人集成状态与MZC接入步骤
+# 三人整合交付
 
-更新：2026-11-25。MZC截图中的阻塞原因已核实：当时main没有Zhang认证和订单实现。PR #4现已合并，不能继续以“main没有认证订单”为阻塞原因。WRH的PR #5、#6亦已合并。MZC截至本轮检查尚无待审PR，远端分支尚未包含其本机实现。
+日期：2026-11-25。Zhang PR #4、#7，WRH PR #5、#6及MZC PR #8已合并。MZC核销时间跨时区缺陷已修正，UTC JVM与真实MySQL复验通过。
 
-## MZC下一步
+## 已完成
 
-在自己的本机先提交或妥善保存未提交工作，git fetch origin，将origin/main合入mzc/pickup；保留已有点/时段/容量代码，不用其他目录的旧副本覆盖核心。阅读design/06和本文件后接线：
+三人生产适配器同源同事务接入：账号与权限、商品分类/SKU库存、购物车和收藏、幂等下单、本人订单、取消、改约、后台订单备货、线下收款核销与所属点保护。133项完整检查0失败0跳过；真实Chrome表单完成选商品至核销，浏览器无pageerror。核销窗口使用真实时间等待，未修改库中时段来绕过规则。
 
-- 提供mysql模式的SlotCapacityPort、PickupPolicy、OrderPickupPort真实Bean，同一数据源与外层事务；预约当前读使用FOR SHARE/FOR UPDATE，时段point_id及起止时间不可原地变更。
-- 后台Controller通过OrderCommands执行备货、取消、核销，通过OrderQueries.listForStaff获取所属点订单，禁止直接写订单Mapper。
-- 核销入口落实12位提货码、限流、STAFF所属点、confirmPaid和[start,end)窗口。
-- 页面非GET请求先获取/api/v1/csrf的token和headerName；可复用/static/js对应站点/js/api.js的mallApi.request，上传需按返回headerName发送。不要直接以Cookie原文代替返回的掩码令牌。
-- 提交到自己的mzc/pickup后发PR到main，写清真实数据库与页面检查结果。
+测试与证据：docs/VALIDATION.md、verification-2026-11-25.json、browser-acceptance-2026-11-25.json。MySqlOrderLifecycleTest是早期契约测试；MySqlProductionPickupTest运行MZC生产适配器，故障注入场景仍明确使用测试适配器。PickupMySqlTest已统一到独立campus_test_*与RUN_MYSQL_TESTS，CI不再依赖MZC个人3307/root环境。
 
-Zhang已补OrderCartPort实际购物车适配器，订单缺依赖提示将指向MZC。WRH库存lockSkus允许读取下架/禁用款以便取消归还，下单仍在协调器和条件扣库存中检查在售状态；锁按商品和SKU逐主键升序执行。
+## 本机使用
 
-## 验证的边界
+启动入口仍在作业根目录“开发工具/启动我们的文创商城.ps1”。正式开发库不自动创建管理员、演示商品或默认密码。管理员初始化与录入步骤见docs/OPERATOR_GUIDE.md，照片由组员自行提供。
 
-MySqlOrderLifecycleTest对真实订单Mapper、身份目录、购物车与库存实现进行MySQL事务验证；MZC端口是仅在该测试类实例化的JdbcTemplate契约适配器，不是生产Bean，不会被应用扫描。它证明核心协调器在约定端口下的行为，不能证明MZC最终实现或用户到核销的完整页面流程。
+三人继续在本人分支工作，同步origin/main后再提交PR；不以本机旧副本覆盖已整合代码。后续WRH增强清单见WRH_REVIEW.md；大的模块改动由负责人自行处理，队长不统一调用模型重写。
 
-MZC正式提交后，必须再以生产适配器执行并发同键、最后库存/名额、取消、满额改约、所属点越权、重复核销及完整浏览器流程。课程最终报告中的MZC截图与测试结论须以该次真实联调补齐。
+## 提交前个人信息
+
+Word/PDF和PPT已按真实实现整合；姓名、学号、班级、组号及本人心得须由组员确认填写。报告说明本轮没有新增浏览器截图，使用可复核测试与浏览器结果记录，不把虚构图片当证据。

@@ -136,7 +136,7 @@ public class CatalogPageController {
                     List.of("商品创建", "初始 SKU", "图片上传"),
                     List.of("POST /api/v1/admin/products"));
         }
-        model.addAttribute("categories", serviceProvider.getIfAvailable().listCategories(false));
+        model.addAttribute("categories", serviceProvider.getIfAvailable().listCategories(true));
         model.addAttribute("forms", serviceProvider.getIfAvailable().listForms());
         return "catalog/admin-product-edit";
     }
@@ -150,7 +150,7 @@ public class CatalogPageController {
                     List.of("PUT /api/v1/admin/products/{id}", "PATCH /api/v1/admin/products/{id}/status"));
         }
         model.addAttribute("detail", admin.getProduct(id));
-        model.addAttribute("categories", serviceProvider.getIfAvailable().listCategories(false));
+        model.addAttribute("categories", serviceProvider.getIfAvailable().listCategories(true));
         model.addAttribute("forms", serviceProvider.getIfAvailable().listForms());
         return "catalog/admin-product-edit";
     }

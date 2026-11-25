@@ -62,4 +62,5 @@
         </if>
     </select>
 
+    <select id="lockAllCategoryIds" resultType="long">SELECT id FROM category ORDER BY id FOR UPDATE</select>
 </mapper>
