@@ -1,0 +1,37 @@
+package cn.edu.qhucraft.pickup;
+
+import cn.edu.qhucraft.common.DomainException;
+import cn.edu.qhucraft.pickup.application.PickupDtos.*;
+import cn.edu.qhucraft.pickup.persistence.JdbcPickupService;
+import cn.edu.qhucraft.pickup.persistence.JdbcSlotCapacityPort;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.support.TransactionTemplate;
+import java.time.OffsetDateTime;
+import static org.junit.jupiter.api.Assertions.*;
+
+@EnabledIfEnvironmentVariable(named="MZC_MYSQL_TEST", matches="true")
+class PickupMySqlTest {
+    @Test void slotOverlapAndCapacityUseRealDatabaseAndRollback() {
+        String url=System.getenv("MZC_DB_URL");
+        if (url==null || !url.matches("jdbc:mysql://(127\\.0\\.0\\.1|localhost):3307/campus_test_mzc(?:\\?.*)?")) throw new IllegalStateException("Dedicated local test database required");
+        var ds=new DriverManagerDataSource(url,"root",System.getenv("MZC_DB_PASSWORD"));
+        var db=new JdbcTemplate(ds); var service=new JdbcPickupService(db); var capacity=new JdbcSlotCapacityPort(db);
+        var tx=new TransactionTemplate(new DataSourceTransactionManager(ds));
+        tx.executeWithoutResult(status -> {
+            var point=service.createPoint(new PointWrite("测试自提点","测试地址",null));
+            var start=OffsetDateTime.now(ZoneOffsetHolder.ZONE).plusDays(2).withNano(0);
+            var slot=service.createSlot(point.id(),new SlotWrite(start,start.plusHours(1),1));
+            assertThrows(DomainException.class,()->service.createSlot(point.id(),new SlotWrite(start.plusMinutes(30),start.plusHours(2),1)));
+            capacity.reserve(slot.id());
+            assertThrows(DomainException.class,()->capacity.reserve(slot.id()));
+            capacity.release(slot.id());
+            assertThrows(DomainException.class,()->capacity.release(slot.id()));
+            status.setRollbackOnly();
+        });
+    }
+    private static final class ZoneOffsetHolder { static final java.time.ZoneOffset ZONE=java.time.ZoneOffset.ofHours(8); }
+}

@@ -1,0 +1,25 @@
+(function () {
+    'use strict';
+    const api=window.mallApi, page=document.body.dataset.adminPage, message=document.getElementById('message');
+    function show(text) { message.textContent=text; }
+    async function run(action) { try { await action(); } catch(e) { show(e.message || '操作失败'); } }
+    if(page==='verify') document.getElementById('verify').addEventListener('submit',e=>{
+        e.preventDefault(); const f=e.currentTarget;
+        run(async()=>{ const result=await api.request('/api/v1/admin/pickup/verify',{method:'POST',body:{pickupCode:f.elements.code.value.trim(),confirmPaid:f.elements.paid.checked}}); show('核销结果：'+result.status+'，订单号：'+result.orderNo); f.reset(); });
+    });
+    if(page==='orders') {
+        async function load() {
+            const data=await api.request('/api/v1/admin/orders?page=1&size=100'); const list=document.getElementById('orders'); list.replaceChildren();
+            if(!data.items.length) show('暂无订单'); else show('显示前 100 条订单');
+            data.items.forEach(order=>{ const li=document.createElement('li'); li.textContent=order.orderNo+' · '+api.statusLabel(order.status)+' · '+order.totalAmount+' '; if(order.status==='PLACED') { const b=document.createElement('button'); b.textContent='确认备货'; b.onclick=()=>run(async()=>{await api.request('/api/v1/admin/orders/'+encodeURIComponent(order.orderNo)+'/ready',{method:'POST'}); await load();}); li.append(b); } if(order.status==='PLACED'||order.status==='READY') { const b=document.createElement('button'); b.textContent='取消订单'; b.onclick=()=>{const reason=prompt('请输入取消原因'); if(reason&&reason.trim()) run(async()=>{await api.request('/api/v1/admin/orders/'+encodeURIComponent(order.orderNo)+'/cancel',{method:'POST',body:{reason:reason.trim()}}); await load();});}; li.append(b); } list.append(li); });
+        }
+        document.getElementById('refresh').onclick=()=>run(load); run(load);
+    }
+    if(page==='pickup') {
+        async function points() { const data=await api.request('/api/v1/admin/pickup-points'); const list=document.getElementById('points'); list.replaceChildren(); data.forEach(p=>{const li=document.createElement('li'); li.textContent='#'+p.id+' '+p.name+' · '+p.address+' · '+p.status+' '; const b=document.createElement('button'); b.textContent=p.status==='ACTIVE'?'停用':'启用'; b.onclick=()=>run(async()=>{await api.request('/api/v1/admin/pickup-points/'+p.id,{method:'PUT',body:{status:p.status==='ACTIVE'?'DISABLED':'ACTIVE'}});await points();});li.append(b);list.append(li);}); }
+        document.getElementById('point').onsubmit=e=>{e.preventDefault();const f=e.currentTarget;run(async()=>{await api.request('/api/v1/admin/pickup-points',{method:'POST',body:{name:f.elements.name.value,address:f.elements.address.value,openingNote:f.elements.note.value}});f.reset();show('自提点已创建');await points();});};
+        document.getElementById('slot').onsubmit=e=>{e.preventDefault();const f=e.currentTarget;run(async()=>{const s=await api.request('/api/v1/admin/pickup-points/'+Number(f.elements.point.value)+'/slots',{method:'POST',body:{startsAt:f.elements.start.value+':00+08:00',endsAt:f.elements.end.value+':00+08:00',capacity:Number(f.elements.capacity.value)}});show('时段已创建，编号：'+s.id);f.reset();});};
+        document.getElementById('slot-update').onsubmit=e=>{e.preventDefault();const f=e.currentTarget;run(async()=>{await api.request('/api/v1/admin/pickup-slots/'+Number(f.elements.id.value),{method:'PATCH',body:{capacity:Number(f.elements.capacity.value),status:f.elements.status.value}});show('时段已更新');});};
+        run(points);
+    }
+})();
