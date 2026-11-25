@@ -65,7 +65,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Real MySQL lifecycle checks using production pickup adapters by default.
- * Fault injection and verification-boundary cases explicitly use test adapters.
+ * One failure-after-reserve case explicitly uses test adapters.
  * Requires RUN_MYSQL_TESTS=true and a dedicated campus_test_* database.
  */
 @SpringBootTest
@@ -349,8 +349,9 @@ class MySqlProductionPickupTest {
             }
         };
         var failing = new TransactionalOrderCommands(orderMapper, actorDirectory, inventoryPort,
-                new TestSlotCapacityPort(jdbc), new TestPickupPolicy(), failingCart,
-                new TestOrderPickupPort(jdbc), txManager, FIXED_CLOCK);
+                new cn.edu.qhucraft.pickup.persistence.JdbcSlotCapacityPort(jdbc),
+                new cn.edu.qhucraft.pickup.application.DefaultPickupPolicy(FIXED_CLOCK), failingCart,
+                new cn.edu.qhucraft.pickup.persistence.JdbcOrderPickupPort(jdbc), txManager, FIXED_CLOCK);
         assertThrows(IllegalStateException.class,
                 () -> failing.createWithOutcome(fx.userId(), UUID.randomUUID().toString(), request(fx)));
         assertEquals(0, orderCount(fx.userId()));
@@ -461,12 +462,14 @@ class MySqlProductionPickupTest {
         // Change server test clock; persisted slot identity/time remains immutable.
         Clock startClock = Clock.fixed(futureStart().atZone(ZONE).toInstant(), ZONE);
         var startCommands = new TransactionalOrderCommands(orderMapper, actorDirectory, inventoryPort,
-                new TestSlotCapacityPort(jdbc), new TestPickupPolicy(startClock),
-                orderCartPort, new TestOrderPickupPort(jdbc), txManager, startClock);
+                new cn.edu.qhucraft.pickup.persistence.JdbcSlotCapacityPort(jdbc),
+                new cn.edu.qhucraft.pickup.application.DefaultPickupPolicy(startClock),
+                orderCartPort, new cn.edu.qhucraft.pickup.persistence.JdbcOrderPickupPort(jdbc), txManager, startClock);
         Clock endClock = Clock.fixed(futureStart().plusHours(2).atZone(ZONE).toInstant(), ZONE);
         var endCommands = new TransactionalOrderCommands(orderMapper, actorDirectory, inventoryPort,
-                new TestSlotCapacityPort(jdbc), new TestPickupPolicy(endClock), orderCartPort,
-                new TestOrderPickupPort(jdbc), txManager, endClock);
+                new cn.edu.qhucraft.pickup.persistence.JdbcSlotCapacityPort(jdbc),
+                new cn.edu.qhucraft.pickup.application.DefaultPickupPolicy(endClock), orderCartPort,
+                new cn.edu.qhucraft.pickup.persistence.JdbcOrderPickupPort(jdbc), txManager, endClock);
         DomainException atEnd = assertThrows(DomainException.class,
                 () -> endCommands.verify(staff, new VerifyPickupRequest(code, true)));
         assertEquals("VERIFY_WINDOW", atEnd.getCode());
