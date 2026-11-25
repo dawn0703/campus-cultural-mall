@@ -39,13 +39,20 @@
     },
     {
       "name": "cn.edu.qhucraft.order.MySqlCoreIntegrationTest",
-      "tests": "15",
+      "tests": "18",
       "failures": "0",
       "errors": "0",
       "skipped": "0"
     },
     {
       "name": "cn.edu.qhucraft.order.MySqlOrderLifecycleTest",
+      "tests": "16",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.order.MySqlProductionPickupTest",
       "tests": "16",
       "failures": "0",
       "errors": "0",
@@ -66,8 +73,50 @@
       "skipped": "0"
     },
     {
+      "name": "cn.edu.qhucraft.pickup.AdminPickupVerificationTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.pickup.OrderPickupTransactionTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.pickup.PickupMySqlTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.pickup.PickupPolicyTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
       "name": "cn.edu.qhucraft.pickup.PickupScaffoldTest",
       "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.pickup.PickupServiceTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.edu.qhucraft.pickup.SlotCapacityPortTest",
+      "tests": "2",
       "failures": "0",
       "errors": "0",
       "skipped": "0"
@@ -81,15 +130,16 @@
     }
   ],
   "totals": {
-    "tests": 104,
+    "tests": 133,
     "failures": 0,
     "errors": 0,
     "skipped": 0
   },
-  "javascript_syntax_blocks": 9,
-  "production_pickup_adapters": "not submitted; SQL contract adapters only in test class",
-  "browser_e2e": "not verified",
+  "javascript_syntax_blocks": 10,
+  "production_pickup_adapters": "MZC production adapters merged in PR #8, DATETIME corrected and tested under UTC JVM",
+  "browser_e2e": "PASS: actual Chrome forms + production application + isolated real MySQL, see browser-acceptance-2026-11-25.json",
   "grant_revoke": "PASS; temporary user cleaned",
-  "live_http_requests": 28,
-  "live_fixture_account_removed": true
+  "live_fixture_account_removed": true,
+  "historical_live_http_requests": 28,
+  "browser_checks": 21
 }

@@ -1,0 +1,106 @@
+{
+  "checks": [
+    {
+      "name": "member-login",
+      "passed": true
+    },
+    {
+      "name": "no-duplicate-ids-product-detail",
+      "passed": true
+    },
+    {
+      "name": "favorite-button-text",
+      "passed": true
+    },
+    {
+      "name": "cart-quantity-2",
+      "passed": true
+    },
+    {
+      "name": "order-created",
+      "passed": true
+    },
+    {
+      "name": "no-duplicate-ids-order-detail",
+      "passed": true
+    },
+    {
+      "name": "pickup-code-12",
+      "passed": true
+    },
+    {
+      "name": "order-amount-25",
+      "passed": true
+    },
+    {
+      "name": "other-member-order-404",
+      "passed": true
+    },
+    {
+      "name": "member-admin-403",
+      "passed": true
+    },
+    {
+      "name": "admin-ready-updated",
+      "passed": true
+    },
+    {
+      "name": "staff-list-excludes-order",
+      "passed": true
+    },
+    {
+      "name": "staff-ready-403",
+      "passed": true
+    },
+    {
+      "name": "staff-pickup-403",
+      "passed": true
+    },
+    {
+      "name": "verify-before-start-409",
+      "passed": true
+    },
+    {
+      "name": "verify-completed-message",
+      "passed": true
+    },
+    {
+      "name": "duplicate-verify-200",
+      "passed": true
+    },
+    {
+      "name": "member-status-completed",
+      "passed": true
+    },
+    {
+      "name": "exactly-one-collect-event",
+      "passed": true
+    },
+    {
+      "name": "api-order-status-completed",
+      "passed": true
+    },
+    {
+      "name": "no-page-errors",
+      "passed": true
+    }
+  ],
+  "orderNo": "QHe799b52dc85d4b2e887a411e620cb2a9",
+  "finalStatus": "已完成",
+  "productId": 1,
+  "skuId": 1,
+  "error": null,
+  "database_assertions": {
+    "order": "COMPLETED",
+    "total": "25.00",
+    "paid": "25.00",
+    "has_paid_by": true,
+    "reservation": "COLLECTED",
+    "booked_count": 1,
+    "remaining_stock": 8,
+    "collect_event_count": 1
+  },
+  "setup_http_requests": 23,
+  "jvm_timezone": "UTC",
+  "production_adapters": true
+}

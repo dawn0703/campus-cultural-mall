@@ -435,4 +435,49 @@ class MySqlCoreIntegrationTest {
         mvc.perform(get("/admin/categories").session(session)).andExpect(status().isOk());
     }
 
+    @Test
+    void emptyCatalogStillOffersCreationCategories() throws Exception {
+        String name=unique("operator");MockHttpSession session=registerAndLogin(name);
+        jdbc.update("UPDATE app_user SET role='ADMIN' WHERE username=?",name);
+        mvc.perform(get("/admin/products/new").session(session)).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model().attribute("categories",org.hamcrest.Matchers.not(org.hamcrest.Matchers.empty())));
+    }
+
+    @Test
+    void movingRootWithChildrenCannotCreateThirdLevel() throws Exception {
+        String name=unique("treeadmin");MockHttpSession session=registerAndLogin(name);
+        jdbc.update("UPDATE app_user SET role='ADMIN' WHERE username=?",name);
+        long root=insert("INSERT INTO category(code,name) VALUES(?,?)",unique("root"),"Root");
+        long other=insert("INSERT INTO category(code,name) VALUES(?,?)",unique("other"),"Other");
+        insert("INSERT INTO category(parent_id,code,name) VALUES(?,?,?)",root,unique("child"),"Child");
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/admin/categories/"+root)
+                .session(session).with(csrf()).contentType("application/json")
+                .content("{\"parentId\":"+other+",\"name\":\"Root\",\"code\":\""+unique("edit")+"\"}"))
+                .andExpect(status().isBadRequest());
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM category WHERE id=? AND parent_id IS NOT NULL",Integer.class,root));
+    }
+
+    @Test
+    void forgedImageIsRejectedAndRealImageIsPublic() throws Exception {
+        long[] ids=catalogFixture();String name=unique("imageadmin");MockHttpSession session=registerAndLogin(name);
+        jdbc.update("UPDATE app_user SET role='ADMIN' WHERE username=?",name);
+        var fake=new org.springframework.mock.web.MockMultipartFile("file","fake.png","image/png","<html>fake</html>".getBytes(StandardCharsets.UTF_8));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/admin/products/"+ids[0]+"/images")
+                .file(fake).session(session).with(csrf())).andExpect(status().isBadRequest());
+        var image=new java.awt.image.BufferedImage(2,2,java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var output=new java.io.ByteArrayOutputStream();javax.imageio.ImageIO.write(image,"png",output);
+        var actual=new org.springframework.mock.web.MockMultipartFile("file","valid.png","image/png",output.toByteArray());
+        MvcResult response=mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/admin/products/"+ids[0]+"/images")
+                .file(actual).session(session).with(csrf())).andExpect(status().isOk()).andReturn();
+        String url=json.readTree(response.getResponse().getContentAsString()).path("data").path("url").asText();
+        if(url.isEmpty())url=json.readTree(response.getResponse().getContentAsString()).path("data").path("imageUrl").asText();
+        assertTrue(url.startsWith("/media/products/"));
+        try { mvc.perform(get(url)).andExpect(status().isOk()); }
+        finally {
+            java.nio.file.Path media=java.nio.file.Path.of("runtime/media").toAbsolutePath().normalize();
+            java.nio.file.Path target=media.resolve(url.substring("/media/".length())).normalize();
+            assertTrue(target.startsWith(media));java.nio.file.Files.deleteIfExists(target);
+        }
+    }
+
 }

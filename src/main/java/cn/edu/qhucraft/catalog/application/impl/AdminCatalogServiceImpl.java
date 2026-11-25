@@ -142,6 +142,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 
     @Override
     public ProductDetail updateProduct(long id, ProductWrite request) {
+        lockProduct(id);
         requireProduct(id);
         if (!productMapper.categoryExists(request.categoryId())) {
             throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "分类不存在或未启用");
@@ -156,6 +157,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 
     @Override
     public AdminStatusView updateStatus(long id, StatusUpdate request) {
+        lockProduct(id);
         requireProduct(id);
         String target = request.status();
         if ("ON_SALE".equals(target) && skuMapper.countActiveByProduct(id) == 0) {
@@ -167,6 +169,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 
     @Override
     public SkuView createSku(long productId, SkuWrite request) {
+        lockProduct(productId);
         requireProduct(productId);
         checkSkuUnique(null, productId, request.skuCode(), request.variantCode());
         SkuRow row = new SkuRow(null, productId, request.skuCode(), request.variantCode(),
@@ -179,6 +182,8 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
     @Override
     public SkuView updateSku(long skuId, SkuWrite request) {
         SkuRow existing = requireSku(skuId);
+        lockProduct(existing.productId());
+        if (skuMapper.lockSkuById(skuId) == null) throw new DomainException(HttpStatus.NOT_FOUND, "NOT_FOUND", "款式不存在");
         checkSkuUnique(skuId, existing.productId(), request.skuCode(), request.variantCode());
         skuMapper.updateSkuMetadata(skuId, request.skuCode(), request.variantCode(), request.specLabel(),
                 request.color(), request.sizeLabel(), request.capacityMl(), request.price(), request.status());
@@ -188,6 +193,8 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
     @Override
     public StockView adjustStock(long skuId, StockAdjustment request) {
         SkuRow existing = requireSku(skuId);
+        lockProduct(existing.productId());
+        if (skuMapper.lockSkuById(skuId) == null) throw new DomainException(HttpStatus.NOT_FOUND, "NOT_FOUND", "款式不存在");
         int delta = request.delta();
         if (delta != 0) {
             int rows = skuMapper.adjustStock(skuId, delta);
@@ -202,6 +209,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 
     @Override
     public ImageView uploadImage(long productId, MultipartFile file) {
+        lockProduct(productId);
         requireProduct(productId);
         if (file == null || file.isEmpty()) {
             throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "上传文件为空");
@@ -218,6 +226,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
             throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "图片类型不支持");
         }
 
+        byte[] imageBytes = validateImageBytes(file, extension, contentType);
         String filename = UUID.randomUUID().toString().replace("-", "") + "." + extension;
         Path dir = mediaRoot.resolve("products").resolve(String.valueOf(productId)).normalize();
         Path target = dir.resolve(filename).normalize();
@@ -226,7 +235,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
         }
         try {
             Files.createDirectories(dir);
-            Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+            Files.write(target, imageBytes);
         } catch (Exception e) {
             throw new DomainException(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "图片保存失败");
         }
@@ -240,6 +249,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 
     @Override
     public CategoryView updateCategory(long id, CategoryWrite request) {
+        categoryMapper.lockAllCategoryIds();
         CategoryRow existing = categoryMapper.findById(id);
         if (existing == null) {
             throw new DomainException(HttpStatus.NOT_FOUND, "NOT_FOUND", "分类不存在");
@@ -261,6 +271,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 
     @Override
     public CategoryView createCategory(CategoryWrite request) {
+        categoryMapper.lockAllCategoryIds();
         validateCategoryParent(null, request.parentId());
         if (categoryMapper.codeExists(request.code(), null)) {
             throw new DomainException(HttpStatus.CONFLICT, "DUPLICATE_CATEGORY", "分类编码已存在");
@@ -276,6 +287,9 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
         }
         if (categoryId != null && parentId.equals(categoryId)) {
             throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "不能将自身设为父级");
+        }
+        if (categoryId != null && !categoryMapper.listChildIds(categoryId).isEmpty()) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "含子类的根分类不能移为二级分类");
         }
         CategoryRow parent = categoryMapper.findById(parentId);
         if (parent == null) {
@@ -384,6 +398,50 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
             return null;
         }
         return trimmed.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    private void lockProduct(long id) {
+        if (skuMapper.lockProductById(id) == null) {
+            throw new DomainException(HttpStatus.NOT_FOUND, "NOT_FOUND", "商品不存在");
+        }
+    }
+
+    private byte[] validateImageBytes(MultipartFile file, String extension, String type) {
+        try {
+            byte[] data = file.getBytes();
+            if (data.length == 0 || data.length > MAX_IMAGE_SIZE) throw new IllegalArgumentException();
+            String expected = switch (extension) {
+                case "jpg", "jpeg" -> "image/jpeg";
+                case "png" -> "image/png";
+                case "gif" -> "image/gif";
+                case "webp" -> "image/webp";
+                default -> "";
+            };
+            if (!expected.equalsIgnoreCase(type)) throw new IllegalArgumentException();
+            if (extension.equals("webp")) {
+                if (data.length < 20 || !new String(data,0,4,java.nio.charset.StandardCharsets.US_ASCII).equals("RIFF")
+                        || !new String(data,8,4,java.nio.charset.StandardCharsets.US_ASCII).equals("WEBP")
+                        || !new String(data,12,4,java.nio.charset.StandardCharsets.US_ASCII).startsWith("VP8")) {
+                    throw new IllegalArgumentException();
+                }
+            } else {
+                try (var stream = javax.imageio.ImageIO.createImageInputStream(new java.io.ByteArrayInputStream(data))) {
+                    var readers = javax.imageio.ImageIO.getImageReaders(stream);
+                    if (!readers.hasNext()) throw new IllegalArgumentException();
+                    var reader = readers.next();
+                    try {
+                        String detected=reader.getFormatName().toLowerCase(java.util.Locale.ROOT);
+                        if (!(expected.endsWith(detected) || expected.equals("image/jpeg") && detected.equals("jpg"))) throw new IllegalArgumentException();
+                        reader.setInput(stream);
+                        int width=reader.getWidth(0), height=reader.getHeight(0);
+                        if (width<=0 || height<=0 || (long)width*height>40000000L || reader.read(0)==null) throw new IllegalArgumentException();
+                    } finally { reader.dispose(); }
+                }
+            }
+            return data;
+        } catch (Exception ex) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "图片内容无效或与扩展名不一致");
+        }
     }
 
     private static String extensionOf(String filename) {

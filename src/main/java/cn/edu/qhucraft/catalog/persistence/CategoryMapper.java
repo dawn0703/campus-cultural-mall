@@ -61,4 +61,5 @@ public interface CategoryMapper {
      * 编码是否已存在（排除指定分类时传 excludeId）。
      */
     boolean codeExists(@Param("code") String code, @Param("excludeId") Long excludeId);
+    List<Long> lockAllCategoryIds();
 }

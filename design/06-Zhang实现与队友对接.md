@@ -47,3 +47,7 @@ Z05中最终合并、数据库全链路联调、课程报告与答辩整合留�
 ## 2026年11月25日更新
 
 PR #4已合并main，WRH的PR #5和#6也已合并。Zhang集成收尾提供DatabaseOrderCartPort与真实SQL购物车快照，并修复下架/禁用SKU取消恢复、商品详情实际操作、CSRF和注册提示。核心契约通过真实MySQL检查；库存与购物车不再缺失，剩余生产依赖为MZC的容量、政策和预约适配器。新增测试类中的SQL自提端口只用于验证契约，不会出现在应用Bean中。具体完成状态与后续接线见docs/INTEGRATION_HANDOFF.md。
+
+## 三人生产验收完成
+
+PR #8已审核合并，自提生产依赖已补齐。133项测试与正式Chrome购物至核销通过，详细证据见docs/VALIDATION.md及browser-acceptance-2026-11-25.json。早期“待MZC”的说明为历史记录，最新状态以docs/FEATURE_STATUS.md为准。Zhang Z04和Z05技术交付已完成，课程材料个人身份与各人心得由本人补填。
