@@ -29,8 +29,7 @@
         WHERE id = #{id}
     </select>
 
-    <insert id="insertSku" parameterType="cn.edu.qhucraft.catalog.persistence.row.SkuRow"
-            useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertSku" parameterType="cn.edu.qhucraft.catalog.persistence.row.SkuRow">
         INSERT INTO product_sku
             (product_id, sku_code, variant_code, spec_label, color, size_label,
              capacity_ml, price, stock, status)
@@ -38,6 +37,10 @@
             (#{productId}, #{skuCode}, #{variantCode}, #{specLabel}, #{color}, #{sizeLabel},
              #{capacityMl}, #{price}, #{stock}, #{status})
     </insert>
+
+    <select id="lastInsertId" resultType="long">
+        SELECT LAST_INSERT_ID()
+    </select>
 
     <update id="updateSkuMetadata">
         UPDATE product_sku

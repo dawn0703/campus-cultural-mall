@@ -82,11 +82,14 @@
         WHERE p.id = #{id}
     </select>
 
-    <insert id="insertProduct" parameterType="cn.edu.qhucraft.catalog.persistence.row.ProductRow"
-            useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertProduct" parameterType="cn.edu.qhucraft.catalog.persistence.row.ProductRow">
         INSERT INTO product (category_id, form_id, name, description, status)
         VALUES (#{categoryId}, #{formId}, #{name}, #{description}, #{status})
     </insert>
+
+    <select id="lastInsertId" resultType="long">
+        SELECT LAST_INSERT_ID()
+    </select>
 
     <update id="updateProductMetadata">
         UPDATE product

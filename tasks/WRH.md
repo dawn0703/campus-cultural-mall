@@ -20,6 +20,6 @@
 - 仍待：登录实现后做购物车/收藏/后台写接口的 HTTP 登录态联调；同款合并并发、防超卖、与 Zhang 库存事务联调；后台写表单页面。
 - Service 层集成测试（mysql profile，`DB_URL` 环境变量存在才运行，否则跳过；`@Transactional` 回滚不污染种子）：`CatalogServiceIT` 3 项、`CartServiceIT` 4 项、`FavoriteServiceIT` 3 项，连库实跑全绿；默认 `mvn verify` 无库环境下 29 项 scaffold 全绿、IT 跳过。
 - 本轮 IT 暴露并修复的真实缺陷：① `FavoriteMapper.listByUser` 的 `min_price` 列位置与 `FavoriteProductRow` 构造器参数错位，字符串状态列被装入 long 字段；② `findSkuForAdd` 复用 12 字段视图行导致列错位，已抽出精简校验行 `SkuCheckRow`；③ record 不可变、无 setter，`useGeneratedKeys` 无法回写自增主键，购物车插入改为同事务锁回该行取 id。
-- 已知隐患（本轮 IT 未覆盖后台写路径，待联调处理）：`ProductRow`、`SkuRow` 仍是 record 且 `insertProduct`/`insertSku` 用 `useGeneratedKeys` 回写主键，后台创建商品/SKU 连库调用时会报 `No setter found for keyProperty 'id'`；需改为插入后回查主键或改用可变实体。
+- 后台写侧主键回写已修复：`insertProduct`/`insertSku` 去掉 `useGeneratedKeys`，插入后在同一事务连接内用 `LAST_INSERT_ID()` 取回主键（`ProductMapper.lastInsertId`/`ProductSkuMapper.lastInsertId`），`createProduct`/`createSku` 返回真实自增 id。`AdminCatalogServiceIT` 2 项连库通过（新建商品含初始 SKU、已有商品加 SKU 均回写真实 id）。
 
 完成后补对应Service、Mapper、页面和测试，更新docs/FEATURE_STATUS.md，通过PR合并。不要把501改成无实际数据库操作的成功响应。

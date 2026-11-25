@@ -47,9 +47,14 @@ public interface ProductMapper {
     ProductDetailRow findById(@Param("id") long id);
 
     /**
-     * 新增商品，主键回写 row.id。
+     * 新增商品；record 不可变，主键通过 {@link #lastInsertId()} 在同一事务连接内取回。
      */
     void insertProduct(ProductRow row);
+
+    /**
+     * 当前连接最近一次插入的自增主键；须与 insert 在同一事务/连接内调用。
+     */
+    long lastInsertId();
 
     /**
      * 更新商品元数据（名称、分类、形式、描述），不触及库存与价格。

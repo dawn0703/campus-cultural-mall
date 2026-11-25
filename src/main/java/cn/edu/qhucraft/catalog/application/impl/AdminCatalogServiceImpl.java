@@ -121,7 +121,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
         ProductRow row = new ProductRow(null, product.categoryId(), product.formId(),
                 product.name(), product.description(), "DRAFT");
         productMapper.insertProduct(row);
-        long productId = row.id();
+        long productId = productMapper.lastInsertId();
 
         SkuWrite initialSku = request.initialSku();
         checkSkuUnique(null, productId, initialSku.skuCode(), initialSku.variantCode());
@@ -172,7 +172,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
                 request.specLabel(), request.color(), request.sizeLabel(), request.capacityMl(),
                 request.price(), 0, request.status());
         skuMapper.insertSku(row);
-        return toSkuView(row);
+        return toSkuView(skuMapper.findById(skuMapper.lastInsertId()));
     }
 
     @Override

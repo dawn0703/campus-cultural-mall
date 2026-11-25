@@ -27,9 +27,14 @@ public interface ProductSkuMapper {
     SkuRow findById(@Param("id") long id);
 
     /**
-     * 新增 SKU，主键回写 row.id；初始库存由 Service 置 0。
+     * 新增 SKU；record 不可变，主键通过 {@link #lastInsertId()} 在同一事务连接内取回。初始库存由 Service 置 0。
      */
     void insertSku(SkuRow row);
+
+    /**
+     * 当前连接最近一次插入的自增主键；须与 insert 在同一事务/连接内调用。
+     */
+    long lastInsertId();
 
     /**
      * 更新 SKU 规格、价格与状态，不触及库存字段。
