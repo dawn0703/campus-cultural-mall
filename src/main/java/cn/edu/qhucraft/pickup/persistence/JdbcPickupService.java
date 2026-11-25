@@ -32,7 +32,7 @@ public class JdbcPickupService implements PickupService {
     }
     private SlotView slot(long id, boolean lock) {
         var rows = db.query("SELECT id,point_id,starts_at,ends_at,capacity,booked_count,status FROM pickup_slot WHERE id=?" + (lock ? " FOR UPDATE" : ""), (r,n) ->
-                new SlotView(r.getLong(1),r.getLong(2),r.getTimestamp(3).toLocalDateTime().atZone(ZONE).toOffsetDateTime(),r.getTimestamp(4).toLocalDateTime().atZone(ZONE).toOffsetDateTime(),r.getInt(5),r.getInt(6),r.getString(7)), id);
+                new SlotView(r.getLong(1),r.getLong(2),r.getObject(3, java.time.LocalDateTime.class).atZone(ZONE).toOffsetDateTime(),r.getObject(4, java.time.LocalDateTime.class).atZone(ZONE).toOffsetDateTime(),r.getInt(5),r.getInt(6),r.getString(7)), id);
         if (rows.isEmpty()) throw error(HttpStatus.NOT_FOUND,"NOT_FOUND","时段不存在");
         return rows.get(0);
     }
@@ -47,7 +47,7 @@ public class JdbcPickupService implements PickupService {
     @Override public List<SlotView> listSlotsForAdmin(long id, LocalDate date) {
         point(id);
         return db.query("SELECT id,point_id,starts_at,ends_at,capacity,booked_count,status FROM pickup_slot WHERE point_id=? AND starts_at>=? AND starts_at<? ORDER BY starts_at,id", (r,n) ->
-                new SlotView(r.getLong(1),r.getLong(2),r.getTimestamp(3).toLocalDateTime().atZone(ZONE).toOffsetDateTime(),r.getTimestamp(4).toLocalDateTime().atZone(ZONE).toOffsetDateTime(),r.getInt(5),r.getInt(6),r.getString(7)), id,date.atStartOfDay(),date.plusDays(1).atStartOfDay());
+                new SlotView(r.getLong(1),r.getLong(2),r.getObject(3, java.time.LocalDateTime.class).atZone(ZONE).toOffsetDateTime(),r.getObject(4, java.time.LocalDateTime.class).atZone(ZONE).toOffsetDateTime(),r.getInt(5),r.getInt(6),r.getString(7)), id,date.atStartOfDay(),date.plusDays(1).atStartOfDay());
     }
     @Override @Transactional public PointView createPoint(PointWrite w) {
         checkText(w.name(),80); checkText(w.address(),255); checkNote(w.openingNote());

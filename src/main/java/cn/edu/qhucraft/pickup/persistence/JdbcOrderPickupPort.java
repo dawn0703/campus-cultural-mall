@@ -16,7 +16,7 @@ public class JdbcOrderPickupPort implements OrderPickupPort {
     public JdbcOrderPickupPort(JdbcTemplate db) { this.db=db; }
     private SlotSnapshot slot(long id, boolean lock) {
         var rows=db.query("SELECT s.id,s.point_id,p.name,p.address,p.status,s.starts_at,s.ends_at,s.capacity,s.booked_count,s.status FROM pickup_slot s JOIN pickup_point p ON p.id=s.point_id WHERE s.id=?"+(lock?" FOR SHARE":""),
-                (r,n)->new SlotSnapshot(r.getLong(1),r.getLong(2),r.getString(3),r.getString(4),r.getString(5),r.getTimestamp(6).toLocalDateTime(),r.getTimestamp(7).toLocalDateTime(),r.getInt(8),r.getInt(9),r.getString(10)),id);
+                (r,n)->new SlotSnapshot(r.getLong(1),r.getLong(2),r.getString(3),r.getString(4),r.getString(5),r.getObject(6, java.time.LocalDateTime.class),r.getObject(7, java.time.LocalDateTime.class),r.getInt(8),r.getInt(9),r.getString(10)),id);
         return rows.isEmpty()?null:rows.get(0);
     }
     public SlotSnapshot describeSlot(long id) { return slot(id,false); }

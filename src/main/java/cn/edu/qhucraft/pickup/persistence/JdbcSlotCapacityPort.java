@@ -36,7 +36,7 @@ public class JdbcSlotCapacityPort implements SlotCapacityPort {
         return ordered(slotIds).stream().map(id -> {
             var rows = jdbc.query("SELECT id, point_id, starts_at, ends_at, capacity, booked_count, status FROM pickup_slot WHERE id = ? FOR UPDATE",
                     (rs, row) -> new PickupDtos.LockedSlot(rs.getLong("id"), rs.getLong("point_id"),
-                            rs.getTimestamp("starts_at").toLocalDateTime(), rs.getTimestamp("ends_at").toLocalDateTime(),
+                            rs.getObject("starts_at", java.time.LocalDateTime.class), rs.getObject("ends_at", java.time.LocalDateTime.class),
                             rs.getInt("capacity"), rs.getInt("booked_count"), rs.getString("status")), id);
             if (rows.isEmpty()) throw missing();
             return rows.get(0);
