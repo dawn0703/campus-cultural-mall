@@ -184,3 +184,58 @@
     padding: 0;
 }
 
+.link-btn:disabled,
+.btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.link-btn.danger {
+    color: #9b2c2c;
+}
+
+.form-status {
+    min-height: 1.5rem;
+    margin: 0 0 .75rem;
+}
+
+.form-status.error {
+    color: #9b2c2c;
+}
+
+.form-status.success {
+    color: var(--green-dark);
+}
+
+.inline-panel {
+    margin: 1rem 0;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--cream);
+}
+
+.image-card {
+    width: 180px;
+    margin: 0;
+    padding: .6rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+}
+
+.image-card .product-image {
+    display: block;
+    width: 160px;
+    height: 160px;
+    margin: .4rem auto;
+}
+
+.image-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .45rem;
+    font-size: .85rem;
+}
+

@@ -47,4 +47,7 @@ public final class AdminCatalogDtos {
             Long parentId,
             @NotBlank @Size(max = 50) String name,
             @NotBlank @Size(max = 40) String code) {}
+
+    public record ImageOrder(
+            @NotNull @Size(min = 1, max = 8) List<@NotNull Long> imageIds) {}
 }

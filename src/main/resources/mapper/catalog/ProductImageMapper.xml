@@ -21,4 +21,36 @@
         WHERE product_id = #{productId}
     </select>
 
+    <select id="countByProduct" resultType="int">
+        SELECT COUNT(*) FROM product_image WHERE product_id = #{productId}
+    </select>
+
+    <select id="findByIdForProduct" resultType="cn.edu.qhucraft.catalog.persistence.row.ImageRow">
+        SELECT id, image_url, sort_order
+        FROM product_image
+        WHERE product_id = #{productId} AND id = #{imageId}
+    </select>
+
+    <update id="updateImageUrl">
+        UPDATE product_image SET image_url = #{imageUrl} WHERE id = #{imageId}
+    </update>
+
+    <delete id="deleteImage">
+        DELETE FROM product_image WHERE product_id = #{productId} AND id = #{imageId}
+    </delete>
+
+    <update id="shiftSortOrders">
+        UPDATE product_image
+        SET sort_order = sort_order + #{offset}
+        WHERE product_id = #{productId}
+    </update>
+
+    <update id="updateSortOrder">
+        UPDATE product_image SET sort_order = #{sortOrder} WHERE id = #{imageId}
+    </update>
+
+    <select id="countByImageUrl" resultType="int">
+        SELECT COUNT(*) FROM product_image WHERE image_url = #{imageUrl}
+    </select>
+
 </mapper>

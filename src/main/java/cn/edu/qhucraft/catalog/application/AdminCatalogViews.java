@@ -24,9 +24,13 @@ public final class AdminCatalogViews {
                                String color, String sizeLabel, Integer capacityMl,
                                String price, int stock, String status) {}
 
+    /** 后台图片管理项；sortOrder 最小者为封面。 */
+    public record AdminImageView(Long id, String imageUrl, int sortOrder) {}
+
     /** 后台编辑用商品详情：含元数据、全部 SKU（含禁用）与图片地址。 */
     public record AdminProductDetail(Long id, String name, String description, String status,
                                      Long categoryId, Long formId,
                                      java.util.List<AdminSkuView> skus,
-                                     java.util.List<String> images) {}
+                                     java.util.List<String> images,
+                                     java.util.List<AdminImageView> imageItems) {}
 }
