@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>自提点与时段</title><link rel="stylesheet" href="/css/app.css"><script src="/js/api.js" defer></script><script src="/js/admin-pickup.js" defer></script></head>
+<body data-admin-page="pickup"><main><h1>自提点与时段管理</h1><a href="/admin">返回后台</a><p id="message" role="status"></p>
+<h2>新建自提点</h2><form id="point"><p><label>名称 <input name="name" maxlength="80" required></label></p><p><label>地址 <input name="address" maxlength="255" required></label></p><p><label>开放说明 <input name="note" maxlength="255"></label></p><button>创建</button></form>
+<h2>自提点</h2><ul id="points"></ul>
+<h2>查询时段</h2><form id="slot-search"><p><label>自提点 <select name="point" required></select></label></p><p><label>日期 <input name="date" type="date" required></label></p><button>查询</button></form><ul id="slots"></ul>
+<h2>新增时段</h2><form id="slot"><p><label>自提点 <select name="point" required></select></label></p><p><label>开始时间（北京时间） <input name="start" type="datetime-local" required></label></p><p><label>结束时间（北京时间） <input name="end" type="datetime-local" required></label></p><p><label>容量 <input name="capacity" type="number" min="1" required></label></p><button>创建时段</button></form>
+<h2>调整时段</h2><form id="slot-update"><p><label>时段编号 <input name="id" type="number" min="1" required></label></p><p><label>容量 <input name="capacity" type="number" min="1" required></label></p><p><label>状态 <select name="status"><option value="OPEN">开放</option><option value="CLOSED">关闭</option></select></label></p><button>保存</button></form></main></body></html>

@@ -294,12 +294,12 @@ class MySqlCoreIntegrationTest {
     }
 
     @Test
-    void commandPostWithoutWrhAdaptersReturns501() throws Exception {
+    void commandPostWithoutIdempotencyKeyReturns400() throws Exception {
         String username = unique("u");
         MockHttpSession session = registerAndLogin(username);
         String body = "{\"cartItemIds\":[1],\"slotId\":1,\"contactName\":\"A\",\"contactPhone\":\"1\"}";
         mvc.perform(post("/api/v1/orders").with(csrf()).session(session).contentType("application/json").content(body))
-                .andExpect(status().isNotImplemented());
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REQUIRED"));
     }
 
     @Test
@@ -347,7 +347,7 @@ class MySqlCoreIntegrationTest {
         MockHttpSession session=registerAndLogin(username);
         jdbc.update("UPDATE app_user SET role='ADMIN' WHERE username=?",username);
         mvc.perform(get("/api/v1/orders").session(session)).andExpect(status().isForbidden());
-        mvc.perform(get("/api/v1/admin/orders").session(session)).andExpect(status().isNotImplemented());
+        mvc.perform(get("/api/v1/admin/orders").session(session)).andExpect(status().isOk());
     }
 
     @Test
