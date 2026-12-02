@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="title desc">
+  <title id="title">昆仑集导购 LuLu</title>
+  <desc id="desc">一只戴着青绿色围巾、抱着小礼盒的水豚</desc>
+  <defs>
+    <linearGradient id="body" x2="0" y2="1"><stop stop-color="#c9905a"/><stop offset="1" stop-color="#a96e40"/></linearGradient>
+    <linearGradient id="scarf" x2="0" y2="1"><stop stop-color="#367d68"/><stop offset="1" stop-color="#215642"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#173c30" flood-opacity=".16"/></filter>
+  </defs>
+  <ellipse cx="122" cy="156" rx="72" ry="13" fill="#315744" opacity=".12"/>
+  <g filter="url(#shadow)">
+    <path d="M58 109c0-33 24-58 61-58 32 0 58 21 61 52 19 6 30 20 30 35 0 17-16 24-39 24H80c-27 0-44-12-44-30 0-13 8-21 22-23Z" fill="url(#body)"/>
+    <path d="M70 67c-9-20 8-36 25-22l12 18m43-1c4-22 26-24 31-4l-2 20" fill="#98623c" stroke="#875432" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="91" cy="45" rx="9" ry="10" fill="#69462f"/><ellipse cx="167" cy="47" rx="9" ry="10" fill="#69462f"/>
+    <path d="M78 76c12-18 29-27 51-27 24 0 42 11 51 31l-7 26c-11 18-29 27-50 27-25 0-44-10-54-30Z" fill="#c9905a"/>
+    <ellipse cx="108" cy="89" rx="4" ry="5" fill="#342b25"/><ellipse cx="151" cy="89" rx="4" ry="5" fill="#342b25"/>
+    <ellipse cx="130" cy="104" rx="12" ry="8" fill="#42342d"/>
+    <path d="M126 111q5 6 10 0" fill="none" stroke="#684630" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M72 115q54 20 108 0l-5 20q-48 18-99 0Z" fill="url(#scarf)"/>
+    <path d="M102 126l-3 33q11 5 22 0l-4-34Z" fill="#397e69"/>
+    <path d="M154 125l2 32 12 4 2-35Z" fill="#28634f"/>
+    <path d="M75 151q50 9 109-1v15H75Z" fill="#7d4d32" opacity=".72"/>
+    <g class="gift"><rect x="177" y="117" width="37" height="34" rx="4" fill="#d6b36d"/><path d="M195 117v34m-18-22h37" stroke="#fff0c9" stroke-width="4"/><path d="M195 117c-14 0-12-15-3-12 4 1 4 8 3 12Zm0 0c14 0 12-15 3-12-4 1-4 8-3 12Z" fill="#8d4935"/></g>
+    <path d="M60 87q-13-4-19 3m131-18q15-5 22 0" fill="none" stroke="#e4c18d" stroke-width="4" stroke-linecap="round" opacity=".65"/>
+  </g>
+</svg>

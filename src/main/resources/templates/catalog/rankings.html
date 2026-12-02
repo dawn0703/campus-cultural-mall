@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>文创排行榜 · 昆仑集</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"><link rel="stylesheet" th:href="@{/css/storefront-extras.css}">
+</head>
+<body class="extra-page">
+<header class="extra-top"><a th:replace="~{fragments/platform-brand :: brand}"></a><a th:href="@{/products}">全部商品</a></header>
+<main class="extra-wrap">
+    <h1>文创排行榜</h1>
+    <p th:if="${rankings.demo}">演示数据 · 用模拟收藏与销售记录展示榜单效果</p>
+    <p th:unless="${rankings.demo}">收藏按人数统计，销量按已核销的商品件数统计。</p>
+    <nav class="extra-nav" th:if="${rankings.demoAvailable}" aria-label="数据来源">
+        <a th:href="@{/products/rankings}" th:attr="aria-current=${!rankings.demo ? 'page' : null}">商城数据</a>
+        <a th:href="@{/products/rankings(demo=true)}" th:attr="aria-current=${rankings.demo ? 'page' : null}">演示数据</a>
+    </nav>
+    <div class="extra-grid">
+        <section class="card rank-panel"><h2>收藏榜</h2>
+            <p th:if="${rankings.favorites.isEmpty()}">有商品被收藏后，就会出现在这里。</p>
+            <ol class="rank-list"><li th:each="item, itemStatus : ${rankings.favorites}">
+                <span th:text="${itemStatus.count}">1</span><a th:href="@{/products/{id}(id=${item.id})}" th:text="${item.name}">商品</a>
+                <strong th:text="|${item.favorites} 人收藏|">0 人收藏</strong>
+            </li></ol>
+        </section>
+        <section class="card rank-panel"><h2>销量榜</h2>
+            <p th:if="${rankings.sales.isEmpty()}">订单完成自提后，商品销量会出现在这里。</p>
+            <ol class="rank-list"><li th:each="item, itemStatus : ${rankings.sales}">
+                <span th:text="${itemStatus.count}">1</span><a th:href="@{/products/{id}(id=${item.id})}" th:text="${item.name}">商品</a>
+                <strong th:text="|已售 ${item.sales} 件|">已售 0 件</strong>
+            </li></ol>
+        </section>
+    </div>
+</main>
+</body></html>

@@ -3,12 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>购物车 · 青大文创</title>
+    <title>购物车 · 昆仑集·校园文创自提订购平台</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{/css/catalog.css}">
 </head>
 <body>
 <header class="site-header">
+    <a th:replace="~{fragments/platform-brand :: brand}"></a>
     <h1>我的购物车</h1>
     <p class="subtitle">加入购物车不占用库存；结算时由订单事务重新校验价格与库存</p>
 </header>
@@ -59,7 +60,7 @@
         <p class="muted">数量范围 1–99；同款商品在购物车中合并为一条。</p>
     </section>
 
-    <p><a th:href="@{/products}">继续购物</a> · <a th:href="@{/checkout}">去结算</a> · <a th:href="@{/orders}">我的订单</a> · <a th:href="@{/}">返回首页</a></p>
+    <nav class="shop-nav" aria-label="商城导航"><a th:href="@{/products}">继续购物</a> <a th:href="@{/checkout}">去结算</a> <a th:href="@{/orders}">我的订单</a> <a th:href="@{/}">返回首页</a></nav>
 </main>
 <footer class="site-footer">购物车由 WRH 模块维护，结算与扣库存由订单事务处理。</footer>
 

@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -61,7 +62,8 @@ public class SecurityConfiguration {
                                                    CsrfTokenRepository csrfTokenRepository,
                                                    SessionAuthenticationStrategy sessionAuthenticationStrategy,
                                                    ObjectProvider<AuthService> authServiceProvider,
-                                                   ObjectProvider<ActorDirectory> actorDirectoryProvider) throws Exception {
+                                                   ObjectProvider<ActorDirectory> actorDirectoryProvider,
+                                                   Environment environment) throws Exception {
         http
             .csrf(c -> c.csrfTokenRepository(csrfTokenRepository))
             .httpBasic(b -> b.disable())
@@ -73,10 +75,13 @@ public class SecurityConfiguration {
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> writeJson(res, objectMapper, HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Authentication required"))
                 .accessDeniedHandler((req, res, ex) -> writeJson(res, objectMapper, HttpStatus.FORBIDDEN, "FORBIDDEN", "Access denied")))
-            .authorizeHttpRequests(a -> a
-                .requestMatchers(HttpMethod.GET, "/", "/login", "/register", "/css/**", "/js/**", "/media/**", "/products/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/csrf", "/api/v1/categories", "/api/v1/product-forms", "/api/v1/products/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
+            .authorizeHttpRequests(a -> {
+                if (environment.matchesProfiles("trial")) {
+                    a.requestMatchers("/admin", "/admin/**", "/api/v1/admin/**").denyAll();
+                }
+                a.requestMatchers(HttpMethod.GET, "/", "/login", "/register", "/css/**", "/js/**", "/images/home/**", "/media/**", "/products/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/csrf", "/api/v1/categories", "/api/v1/product-forms", "/api/v1/storefront-forms", "/api/v1/products/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/shopping-guide").permitAll()
                 .requestMatchers("/api/v1/auth/me", "/api/v1/auth/logout").authenticated()
                 .requestMatchers("/api/v1/admin/products/**", "/api/v1/admin/skus/**", "/api/v1/admin/categories/**",
                         "/api/v1/admin/pickup-points/**", "/api/v1/admin/pickup-slots/**").hasRole("ADMIN")
@@ -86,7 +91,8 @@ public class SecurityConfiguration {
                 .requestMatchers("/cart", "/favorites", "/orders/**", "/checkout").hasRole("MEMBER")
                 .requestMatchers("/api/v1/pickup-points/**").authenticated()
                 .requestMatchers("/api/**").authenticated()
-                .anyRequest().authenticated())
+                .anyRequest().authenticated();
+            })
             .requestCache(r -> r.disable())
             .addFilterAfter(new SessionAccountFilter(authServiceProvider, actorDirectoryProvider, securityContextRepository, objectMapper),
                     SecurityContextHolderFilter.class);

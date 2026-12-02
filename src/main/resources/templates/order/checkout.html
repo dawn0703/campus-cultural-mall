@@ -3,19 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${title} + ' · 青海大学文创自提商城'">结算 · 青海大学文创自提商城</title>
+    <title th:text="${title} + ' · 昆仑集·校园文创自提订购平台'">结算 · 昆仑集·校园文创自提订购平台</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{/css/core.css}">
 </head>
 <body data-page="checkout">
 <header class="site-header">
+    <a th:replace="~{fragments/platform-brand :: brand}"></a>
     <h1>结算</h1>
-    <p class="subtitle">青海大学文创自提商城</p>
+    <p class="subtitle">昆仑集·校园文创自提订购平台</p>
 </header>
 <main>
-    <div class="card">
-        <a th:href="@{/orders}">← 我的订单</a>
-    </div>
+    <p th:if="${trialMode}" class="trial-notice">演示订单不收费、不发货，请填写虚构联系人和号码。</p>
+    <nav class="shop-nav" aria-label="商城导航">
+        <a th:href="@{/products}">继续选购</a> <a th:href="@{/orders}">我的订单</a>
+    </nav>
 
     <div id="checkout-alert" class="alert" role="alert" hidden></div>
     <div id="checkout-loading" class="hint" hidden>正在加载购物车…</div>
@@ -62,7 +64,7 @@
         </form>
     </div>
 </main>
-<footer class="site-footer">青海大学文创自提商城 · 课程项目</footer>
+<footer class="site-footer">昆仑集·校园文创自提订购平台 · 课程项目</footer>
 <script th:src="@{/js/api.js}" defer></script>
 <script th:src="@{/js/orders.js}" defer></script>
 </body>

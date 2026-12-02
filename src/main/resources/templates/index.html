@@ -3,59 +3,154 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${title}">青海大学文创自提商城 · 开发协作框架</title>
+    <meta name="description" content="选购青海大学校园文创与青海本地特色文创，预约到点自提。">
+    <title>昆仑集·校园文创自提订购平台</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
-    <link rel="stylesheet" th:href="@{/css/core.css}">
+    <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="stylesheet" th:href="@{/css/kunlun-brand.css}">
+    <script defer th:src="@{/js/api.js}"></script>
+    <script defer th:src="@{/js/home.js}"></script>
+    <script defer th:src="@{/js/shopping-guide.js}"></script>
 </head>
-<body data-page="index">
-<header class="site-header">
-    <h1>青海大学文创自提商城</h1>
-    <p class="subtitle">课程项目 · 开发协作框架</p>
+<body class="storefront-body">
+<header class="storefront-header">
+    <div class="storefront-bar">
+        <a th:replace="~{fragments/platform-brand :: brand}"></a>
+        <nav class="shop-nav" aria-label="商城导航">
+            <a th:href="@{/products}">全部商品</a>
+            <a th:href="@{/products/rankings}">排行榜</a>
+            <th:block th:if="${member}">
+                <a th:href="@{/cart}">购物车</a>
+                <a th:href="@{/favorites}">收藏</a>
+                <a th:href="@{/orders}">我的订单</a>
+            </th:block>
+            <a th:if="${operator}" th:href="@{/admin}">管理后台</a>
+            <th:block th:unless="${signedIn}">
+                <a th:href="@{/login}">登录</a>
+                <a class="shop-nav-primary" th:href="@{/register}">注册</a>
+            </th:block>
+        </nav>
+    </div>
 </header>
-<main>
-    <div class="card">
-        <h2>项目状态</h2>
-        <p th:if="${databaseMode}">当前已启用 mysql 配置档：账号认证与订单查询可用。</p>
-        <p th:unless="${databaseMode}">当前未启用 mysql 配置档：账号认证与订单查询暂不可用，请以 mysql 配置档启动。</p>
-        <p class="hint">商品、购物车、收藏、订单与自提服务已接入；请先由管理员录入商品和可预约时段。</p>
+<main class="storefront">
+    <p th:if="${trialMode}" class="trial-notice">试用站 · 订单不收费、不发货。请勿填写真实姓名、电话或常用密码。</p>
+    <section class="kunlun-hero" aria-labelledby="kunlun-title">
+        <h1 id="kunlun-title"><img th:src="@{/images/home/kunlun-jade-title.webp}" width="840" height="259"
+                                   alt="昆仑集 · 校园文创自提订购平台"></h1>
+    </section>
+    <div class="kunlun-home-layout">
+    <div class="storefront-categories">
+        <section class="storefront-category" aria-labelledby="campus-title">
+            <div class="photo-carousel" data-carousel="6000" role="group" aria-label="校园文创照片预览">
+                <figure class="photo-slide">
+                    <img th:src="@{/images/home/campus-model.webp}" alt="带青海大学字样底座的校园建筑微缩模型" width="1200" height="650">
+                    <figcaption>校园建筑模型</figcaption>
+                </figure>
+                <figure class="photo-slide" hidden>
+                    <img th:src="@{/images/home/campus-frame.webp}" alt="木色相框里的青海大学校园风景" width="1200" height="650">
+                    <figcaption>校园风景装裱相册</figcaption>
+                </figure>
+                <figure class="photo-slide" hidden>
+                    <img th:src="@{/images/home/campus-gift.webp}" alt="打开摆放的青海大学红色纪念礼盒" width="1200" height="650">
+                    <figcaption>校园纪念礼盒</figcaption>
+                </figure>
+                <div class="photo-controls" hidden>
+                    <button type="button" data-step="-1" aria-label="上一张">‹</button>
+                    <button type="button" data-autoplay aria-label="暂停轮播">Ⅱ</button>
+                    <button type="button" data-step="1" aria-label="下一张">›</button>
+                </div>
+            </div>
+            <div class="storefront-category-copy">
+                <div>
+                    <h2 id="campus-title">校园文创</h2>
+                    <p>校园建筑、校名与日常记忆，做成可以带走的青大纪念。</p>
+                </div>
+                <a class="storefront-link" th:href="@{/products(categoryId=1)}">逛校园文创 <span aria-hidden="true">→</span></a>
+            </div>
+        </section>
+        <section class="storefront-category" aria-labelledby="qinghai-title">
+            <div class="photo-carousel" data-carousel="7500" role="group" aria-label="青海风物照片预览">
+                <figure class="photo-slide">
+                    <img th:src="@{/images/home/qinghai-lake.webp}" alt="青海湖岸、湖水与远处山脉" width="1200" height="650">
+                    <figcaption><a th:href="@{/images/home/credits.html}">青海风物 · 青海湖</a></figcaption>
+                </figure>
+                <figure class="photo-slide" hidden>
+                    <img th:src="@{/images/home/chaka-lake.webp}" alt="茶卡盐湖湖面倒映天空与云朵" width="1200" height="650">
+                    <figcaption><a th:href="@{/images/home/credits.html}">青海风物 · 茶卡盐湖</a></figcaption>
+                </figure>
+                <figure class="photo-slide" hidden>
+                    <img th:src="@{/images/home/qinghai-flowers.webp}" alt="青海湖畔的黄色油菜花田" width="1200" height="650">
+                    <figcaption><a th:href="@{/images/home/credits.html}">青海风物 · 湖畔花田</a></figcaption>
+                </figure>
+                <div class="photo-controls" hidden>
+                    <button type="button" data-step="-1" aria-label="上一张">‹</button>
+                    <button type="button" data-autoplay aria-label="暂停轮播">Ⅱ</button>
+                    <button type="button" data-step="1" aria-label="下一张">›</button>
+                </div>
+            </div>
+            <div class="storefront-category-copy">
+                <div>
+                    <h2 id="qinghai-title">青海本地特色文创</h2>
+                    <p>从江源山水、高原动植物与地方文化中取材。</p>
+                </div>
+                <a class="storefront-link" th:href="@{/products(categoryId=2)}">逛青海文创 <span aria-hidden="true">→</span></a>
+            </div>
+        </section>
     </div>
-
-    <div class="grid-two">
-        <div class="card">
-            <h2>账号与订单（Zhang）</h2>
-            <ul class="plain-list">
-                <li>登录 / 注册</li>
-                <li>我的订单列表与详情</li>
-                <li>选点下单、取消与改约</li>
-            </ul>
+    <aside class="storefront-pickup kunlun-pickup" aria-labelledby="home-pickup-title">
+        <div class="pickup-illustration" aria-hidden="true">
+            <svg viewBox="0 0 240 96" fill="none" focusable="false">
+                <circle cx="175" cy="27" r="13" fill="#e8c579"/>
+                <path d="M0 83 59 34l20 18 25-25 60 56H0Z" fill="#507d70"/>
+                <path d="m47 45 12-11 20 18-15-5-5-6-12 4Zm43-4 14-14 20 19-17-7-6 4-11-2Z" fill="#e6ecda"/>
+                <path d="M56 96 131 49l20 13 20-12 69 36v10H56Z" fill="#315e54"/>
+                <path d="M118 95c12-14 39-9 50-18 6-6-6-9-15-12" stroke="#e3bf75" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3 5"/>
+            </svg>
         </div>
-        <div class="card">
-            <h2>商品与自提</h2>
-            <ul class="plain-list">
-                <li>商品目录、购物车和收藏已接入</li>
-                <li>库存与订单购物车适配器已接入</li>
-                <li>自提点、时段预约与容量</li>
-                <li>后台备货与收款核销</li>
-            </ul>
+        <div class="pickup-copy">
+            <p class="pickup-kicker">昆仑集 · 校园取货站</p>
+            <h2 id="home-pickup-title">预约自提</h2>
+            <ol class="pickup-steps">
+                <li>结算时选自提点和时段</li>
+                <li>到点出示提货码</li>
+                <li>现场付款，领取文创</li>
+            </ol>
+            <a class="storefront-link" th:if="${member}" th:href="@{/checkout}">去结算并预约 <span aria-hidden="true">→</span></a>
+            <a class="storefront-link" th:unless="${signedIn}" th:href="@{/login(next='checkout')}">登录后预约 <span aria-hidden="true">→</span></a>
+            <a class="storefront-link" th:if="${manager}" th:href="@{/admin/pickup-points}">管理自提点与时段</a>
+            <a class="storefront-link" th:if="${operator and not manager}" th:href="@{/admin/verify}">自提核销</a>
         </div>
-    </div>
-
-    <div class="grid-two">
-        <section class="card"><h2>校园文创</h2><p>文具纸品、徽章挂件、日常用品、收藏摆件、服饰配件、纪念礼盒</p></section>
-        <section class="card"><h2>青海本地特色文创</h2><p>高原动物、高原植物、江源山水、民俗非遗、高原美食、绿色算力</p></section>
-    </div>
-    <div class="card">
-        <h2>导航</h2>
-        <ul class="links">
-            <li><a th:href="@{/login}">登录</a></li>
-            <li><a th:href="@{/register}">注册</a></li>
-            <li><a th:href="@{/products}">商品</a></li>
-            <li><a th:href="@{/orders}">我的订单</a></li>
-            <li><a th:href="@{/checkout}">结算</a></li>
-            <li><a th:href="@{/admin}">后台</a></li>
-        </ul>
+    </aside>
     </div>
 </main>
-<footer class="site-footer">青海大学文创自提商城 · 课程项目</footer>
+<button class="guide-launch" type="button" id="open-guide" aria-haspopup="dialog" aria-controls="shopping-guide" title="点击聊天，也可以拖到屏幕两侧">
+    <img th:src="@{/images/home/lulu-breeze.jpg}" alt="" width="320" height="320" draggable="false">
+    <span>问问 LuLu</span>
+</button>
+<dialog class="guide-dialog" id="shopping-guide" aria-labelledby="guide-title">
+    <header class="guide-header">
+        <img class="guide-mascot" th:src="@{/images/home/lulu-watermelon.webp}" alt="吃瓜 LuLu" width="216" height="216">
+        <div><h2 id="guide-title">LuLu 陪你挑</h2><p>告诉我预算、喜好，或想怎么搭配</p></div>
+        <form method="dialog"><button type="submit" aria-label="关闭导购">×</button></form>
+    </header>
+    <div class="guide-transcript" id="guide-transcript" aria-live="polite">
+        <p class="guide-bubble guide-bubble-assistant">嗨，我是 LuLu！想挑一件喜欢的，还是搭一组一起带走？</p>
+    </div>
+    <form id="guide-form">
+        <label class="visually-hidden" for="guide-question">想找什么？</label>
+        <div class="guide-form-row">
+            <input id="guide-question" name="question" maxlength="300" required
+                   placeholder="例如 50 元以内的青海文创" autocomplete="off">
+            <button class="btn" type="submit">帮我找</button>
+        </div>
+        <div class="guide-examples">
+            <button type="button" data-question="30 元以内的校园文创">30 元以内的校园文创</button>
+            <button type="button" data-question="150 元以内帮我搭一组青海文创">搭一组青海文创</button>
+            <a id="guide-design" th:href="@{/products/design-studio}">去 LuLu 文创工坊</a>
+        </div>
+    </form>
+    <p class="visually-hidden" id="guide-status" role="status"></p>
+    <p class="guide-privacy">登录并启用智能搭配时，最近几轮对话会发送给 DeepSeek；访客或未配置时仅按商城目录推荐。</p>
+</dialog>
 </body>
 </html>

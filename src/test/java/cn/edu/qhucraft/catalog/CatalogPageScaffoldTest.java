@@ -26,6 +26,28 @@ class CatalogPageScaffoldTest {
     private MockMvc mockMvc;
 
     @Test
+    void anyoneCanBrowseStudyBooksAndReadOriginalSamples() throws Exception {
+        var page = mockMvc.perform(get("/products/study"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("青园研习社")))
+                .andExpect(content().string(containsString("¥0.00")))
+                .andExpect(content().string(containsString("2024 ICPC 世界总决赛题册")))
+                .andExpect(content().string(containsString("官方样卷")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("资料整理计划"))))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        for (String slug : java.util.List.of("asc", "acm", "cet4", "cet6")) {
+            String url = "/products/study/samples/" + slug;
+            org.junit.jupiter.api.Assertions.assertTrue(page.contains(url), "Missing sample link: " + slug);
+            mockMvc.perform(get(url))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentType("text/plain;charset=UTF-8"))
+                    .andExpect(content().string(containsString("原创样章")));
+        }
+        mockMvc.perform(get("/products/study/samples/unknown")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/products/study/files/asc/2099.pdf")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void anonymousCartPageIsUnauthorized() throws Exception {
         mockMvc.perform(get("/cart")).andExpect(status().isUnauthorized());
     }

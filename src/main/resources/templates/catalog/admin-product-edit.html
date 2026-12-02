@@ -9,6 +9,7 @@
 </head>
 <body>
 <header class="site-header">
+    <a th:replace="~{fragments/platform-brand :: brand}"></a>
     <h1 th:text="${detail == null} ? '新建商品' : '编辑商品 #' + ${detail.id}">商品编辑</h1>
     <p class="subtitle">价格由后台定价维护；库存只能通过库存调整变更，不接受表单直接覆盖</p>
 </header>

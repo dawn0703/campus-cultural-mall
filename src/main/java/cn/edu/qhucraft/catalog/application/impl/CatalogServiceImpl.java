@@ -90,7 +90,7 @@ public class CatalogServiceImpl implements CatalogService {
     }
 
     @Override
-    public PageResult<ProductSummary> listProducts(Long categoryId, Long formId, String keyword,
+    public PageResult<ProductSummary> listProducts(Long categoryId, Long formId, Long formCategoryId, String keyword,
                                                    int page, int size, String sort) {
         if (page < 1) {
             throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "page must be greater than or equal to 1");
@@ -104,6 +104,15 @@ public class CatalogServiceImpl implements CatalogService {
         }
 
         List<Long> categoryIds = resolveCategoryIds(categoryId);
+        if (formCategoryId != null) {
+            if (listStorefrontForms().stream().noneMatch(form -> form.id().equals(formCategoryId))) {
+                throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "无效的商品形式");
+            }
+            if (categoryIds != null && !categoryIds.contains(formCategoryId)) {
+                return new PageResult<>(List.of(), page, size, 0);
+            }
+            categoryIds = List.of(formCategoryId);
+        }
         String normalizedKeyword = normalizeKeyword(keyword);
 
         long total = productMapper.countOnSaleProducts(categoryIds, formId, normalizedKeyword);
@@ -137,12 +146,12 @@ public class CatalogServiceImpl implements CatalogService {
                 .map(ImageRow::imageUrl)
                 .collect(Collectors.toList());
         ProductSummary summary = new ProductSummary(product.id(), product.name(), minPrice,
-                product.categoryId(), product.formId());
+                product.categoryId(), product.formId(), images.isEmpty() ? null : images.get(0), product.favoriteCount());
         List<SkuView> skuViews = skus.stream()
                 .map(sku -> new SkuView(sku.id(), sku.skuCode(), sku.specLabel(),
                         money(sku.price()), sku.stock() == null ? 0 : sku.stock()))
                 .collect(Collectors.toList());
-        return new ProductDetail(summary, skuViews, images);
+        return new ProductDetail(summary, skuViews, images, product.description());
     }
 
     /**
@@ -178,7 +187,7 @@ public class CatalogServiceImpl implements CatalogService {
 
     private static ProductSummary toSummary(ProductSummaryRow row) {
         String minPrice = row.minPrice() == null ? null : money(row.minPrice());
-        return new ProductSummary(row.id(), row.name(), minPrice, row.categoryId(), row.formId());
+        return new ProductSummary(row.id(), row.name(), minPrice, row.categoryId(), row.formId(), row.coverUrl(), row.favoriteCount());
     }
 
     private static String money(BigDecimal price) {

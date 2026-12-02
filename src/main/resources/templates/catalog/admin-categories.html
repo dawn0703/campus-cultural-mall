@@ -3,12 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>后台分类管理 · 青大文创</title>
+    <title>后台分类管理 · 昆仑集·校园文创自提订购平台</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{/css/catalog.css}">
 </head>
 <body>
 <header class="site-header">
+    <a th:replace="~{fragments/platform-brand :: brand}"></a>
     <h1>后台分类管理</h1>
     <p class="subtitle">两级分类；根分类不设父级，子类的父级必须是根分类，系统校验环路与编码唯一</p>
 </header>

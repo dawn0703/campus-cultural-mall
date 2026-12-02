@@ -63,6 +63,9 @@ class AdminCatalogServiceTest extends WrhMySqlTestSupport {
         assertNotNull(detail.product().id());
         assertTrue(detail.product().id() > 0);
         assertEquals("集成测试新建商品", detail.product().name());
+        assertEquals("后台写侧主键回写验证", detail.description());
+        var matches = adminCatalogService.listProducts(1, 12, "集成测试新建商品", "DRAFT");
+        assertTrue(matches.items().stream().anyMatch(row -> detail.product().id().equals(row.id())));
         assertEquals(1, detail.skus().size());
         assertTrue(detail.skus().get(0).id() > 0);
         assertEquals(0, detail.skus().get(0).stock());

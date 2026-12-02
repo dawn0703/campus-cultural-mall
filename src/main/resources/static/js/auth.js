@@ -93,7 +93,9 @@
                 });
                 form.reset();
                 var me = await window.mallApi.request('/api/v1/auth/me');
-                window.location.assign(me.role === 'ADMIN' || me.role === 'STAFF' ? '/admin' : '/products');
+                var destination = me.role === 'ADMIN' || me.role === 'STAFF'
+                    ? '/admin' : form.dataset.afterLogin || '/products';
+                window.location.assign(destination);
             } catch (err) {
                 showAlert(alertEl, errorText(err));
                 setBusy(btn, false);

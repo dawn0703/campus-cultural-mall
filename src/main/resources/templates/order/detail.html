@@ -3,19 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${title} + ' · 青海大学文创自提商城'">订单详情 · 青海大学文创自提商城</title>
+    <title th:text="${title} + ' · 昆仑集·校园文创自提订购平台'">订单详情 · 昆仑集·校园文创自提订购平台</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{/css/core.css}">
 </head>
 <body data-page="detail" th:attr="data-order-no=${orderNo}">
 <header class="site-header">
+    <a th:replace="~{fragments/platform-brand :: brand}"></a>
     <h1>订单详情</h1>
-    <p class="subtitle">青海大学文创自提商城</p>
+    <p class="subtitle">昆仑集·校园文创自提订购平台</p>
 </header>
 <main>
-    <div class="card">
+    <nav class="shop-nav" aria-label="订单导航">
         <a th:href="@{/orders}">← 返回订单列表</a>
-    </div>
+    </nav>
 
     <div id="detail-alert" class="alert" role="alert" hidden></div>
     <div id="detail-loading" class="hint" hidden>正在加载订单详情…</div>
@@ -86,7 +87,7 @@
         </div>
     </div>
 </main>
-<footer class="site-footer">青海大学文创自提商城 · 课程项目</footer>
+<footer class="site-footer">昆仑集·校园文创自提订购平台 · 课程项目</footer>
 <script th:src="@{/js/api.js}" defer></script>
 <script th:src="@{/js/orders.js}" defer></script>
 </body>

@@ -3,12 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>我的收藏 · 青大文创</title>
+    <title>我的收藏 · 昆仑集·校园文创自提订购平台</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{/css/catalog.css}">
 </head>
 <body>
 <header class="site-header">
+    <a th:replace="~{fragments/platform-brand :: brand}"></a>
     <h1>我的收藏</h1>
     <p class="subtitle">下架商品仍保留在收藏夹中并给出提示，不会自动删除</p>
 </header>
@@ -48,7 +49,7 @@
         </nav>
     </section>
 
-    <p><a th:href="@{/products}">继续购物</a> · <a th:href="@{/cart}">购物车</a> · <a th:href="@{/checkout}">去结算</a> · <a th:href="@{/orders}">我的订单</a> · <a th:href="@{/}">返回首页</a></p>
+    <nav class="shop-nav" aria-label="商城导航"><a th:href="@{/products}">继续购物</a> <a th:href="@{/cart}">购物车</a> <a th:href="@{/checkout}">去结算</a> <a th:href="@{/orders}">我的订单</a> <a th:href="@{/}">返回首页</a></nav>
 </main>
 <footer class="site-footer">收藏由 WRH 模块维护，同一商品仅收藏一条。</footer>
 
