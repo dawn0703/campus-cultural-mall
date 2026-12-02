@@ -23,6 +23,52 @@ body {
 }
 
 .site-header h1 { margin: 0 0 .25rem; font-size: 1.6rem; }
+
+.platform-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    color: var(--green-dark);
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.platform-logo { display: block; width: 2.35rem; height: auto; }
+.platform-brand:hover { text-decoration: underline; text-underline-offset: .2em; }
+.platform-brand:focus-visible { outline: 2px solid currentColor; outline-offset: .25rem; }
+.site-header .platform-brand { color: inherit; }
+.site-header .platform-brand + h1, .platform-brand + h1:not(.kunlun-category-title) { margin-top: .4rem; }
+
+.shop-nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .45rem;
+    margin-bottom: .8rem;
+}
+
+.shop-nav a {
+    display: inline-flex;
+    align-items: center;
+    padding: .38rem .78rem;
+    border: 1px solid #d0dacf;
+    border-radius: .55rem;
+    background: #fffefa;
+    color: #1c4c38;
+    font-size: .9rem;
+    font-weight: 650;
+    line-height: 1.45;
+    text-decoration: none;
+}
+
+.shop-nav a:hover { background: #e8f0e8; border-color: #9eb5a4; }
+.shop-nav a:focus-visible { outline: 2px solid #245a43; outline-offset: 2px; }
+.shop-nav a.shop-nav-primary { background: #174b36; color: #fff; border-color: #174b36; }
+.shop-nav a.shop-nav-primary:hover { background: #103927; }
+.storefront-header .shop-nav { margin: 0; }
 .subtitle { margin: 0; opacity: .85; }
 
 main {
@@ -57,6 +103,7 @@ main {
 .links a:hover { background: var(--green-dark); }
 
 a { color: var(--green-dark); }
+.trial-notice { margin: 0 auto .8rem; padding: .45rem .75rem; border: 1px solid #d8c08a; border-radius: .45rem; color: #654414; background: #fff4d9; font-size: .88rem; }
 
 .site-footer {
     text-align: center;

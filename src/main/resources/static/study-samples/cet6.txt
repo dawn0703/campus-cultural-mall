@@ -1,0 +1,19 @@
+CET-6 英语练习册 · 原创样章
+
+题目一：词汇辨析
+Choose the word that best completes the sentence.
+Rather than treating the survey results as ______ proof, the researchers examined how the questions had been framed.
+A. conclusive    B. temporary    C. reluctant    D. decorative
+
+解析：答案为 A。conclusive 表示“确凿的、可下定论的”。句意是研究者没有把调查结果当作确凿证据，而是进一步检查问题的措辞。temporary（暂时的）、reluctant（不情愿的）、decorative（装饰性的）均不合语境。
+
+题目二：阅读与推断
+Read the passage and answer the question.
+A university library introduced a quiet hour in which notifications from its study-room booking system were grouped and delivered at set intervals rather than sent immediately. The change did not reduce the total number of messages, but students reported fewer interruptions during focused work. Staff also found that grouping messages made routine updates easier to review, though urgent safety notices continued to arrive at once.
+Question: Which conclusion is best supported by the passage?
+A. Delaying every kind of message improved safety.
+B. Grouping routine notifications can reduce interruptions without eliminating messages.
+C. Students no longer needed to reserve study rooms.
+D. The library stopped sending routine updates.
+
+解析：答案为 B。文中指出消息总量没有减少，但定时汇总让专注学习时的打断变少，且日常更新仍然发送。A 错在紧急安全通知并未延迟；C、D 均与文章信息不符。

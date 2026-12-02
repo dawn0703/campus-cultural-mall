@@ -11,5 +11,6 @@ public record ProductDetailRow(
         String description,
         String status,
         String categoryName,
-        String formName) {
+        String formName,
+        long favoriteCount) {
 }

@@ -61,6 +61,23 @@ class CatalogServiceTest extends WrhMySqlTestSupport {
     }
 
     @Test
+    void storefrontFormIntersectsWithSelectedRoot() {
+        jdbc.update("UPDATE product SET category_id = 11 WHERE id = ?", keywordProductId);
+        for (long id : onSaleIds) {
+            if (id != keywordProductId) {
+                jdbc.update("UPDATE product SET category_id = 12 WHERE id = ?", id);
+            }
+        }
+        assertEquals(12, catalogService.listStorefrontForms().size());
+        var results = catalogService.listProducts(1L, null, 11L, fixturePrefix, 1, 12, "LATEST");
+        assertEquals(1, results.total());
+        assertEquals(keywordProductId, results.items().get(0).id());
+        assertEquals(0, catalogService.listProducts(2L, null, 11L, fixturePrefix, 1, 12, "LATEST").total());
+        assertThrows(DomainException.class,
+                () -> catalogService.listProducts(1L, null, 1L, fixturePrefix, 1, 12, "LATEST"));
+    }
+
+    @Test
     void offSaleDetailIsNotFound() {
         DomainException ex = assertThrows(DomainException.class, () -> catalogService.getProduct(offSaleProductId));
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());

@@ -10,5 +10,7 @@ public record ProductSummaryRow(
         String name,
         Long categoryId,
         Long formId,
-        BigDecimal minPrice) {
+        BigDecimal minPrice,
+        String coverUrl,
+        long favoriteCount) {
 }

@@ -3,14 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${title} + ' · 青海大学文创自提商城'">登录 · 青海大学文创自提商城</title>
+    <title th:text="${title} + ' · 昆仑集·校园文创自提订购平台'">登录 · 昆仑集·校园文创自提订购平台</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{/css/core.css}">
 </head>
 <body data-page="login">
 <header class="site-header">
+    <a th:replace="~{fragments/platform-brand :: brand}"></a>
     <h1>登录</h1>
-    <p class="subtitle">青海大学文创自提商城</p>
+    <p class="subtitle">昆仑集·校园文创自提订购平台</p>
 </header>
 <main>
     <div class="card" th:unless="${databaseMode}">
@@ -21,7 +22,7 @@
     <div class="card">
         <h2>账号登录</h2>
         <div id="login-alert" class="alert" role="alert" hidden></div>
-        <form id="login-form" novalidate>
+        <form id="login-form" method="post" novalidate th:attr="data-after-login=${afterLogin}">
             <div class="field">
                 <label for="username">用户名</label>
                 <input id="username" name="username" type="text" autocomplete="username"
@@ -39,7 +40,7 @@
         <p class="hint">还没有账号？<a th:href="@{/register}">前往注册</a></p>
     </div>
 </main>
-<footer class="site-footer">青海大学文创自提商城 · 课程项目</footer>
+<footer class="site-footer">昆仑集·校园文创自提订购平台 · 课程项目</footer>
 <script th:src="@{/js/api.js}" defer></script>
 <script th:src="@{/js/auth.js}" defer></script>
 </body>

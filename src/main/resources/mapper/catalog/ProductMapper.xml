@@ -33,7 +33,13 @@
                (SELECT MIN(s.price)
                 FROM product_sku s
                 WHERE s.product_id = p.id
-                  AND s.status = 'ACTIVE') AS min_price
+                  AND s.status = 'ACTIVE') AS min_price,
+               (SELECT i.image_url
+                FROM product_image i
+                WHERE i.product_id = p.id
+                ORDER BY i.sort_order, i.id
+                LIMIT 1) AS cover_url,
+               (SELECT COUNT(*) FROM favorite v WHERE v.product_id = p.id) AS favorite_count
         FROM product p
         WHERE p.status = 'ON_SALE'
         <include refid="onSaleFilter"/>
@@ -59,7 +65,8 @@
                p.description,
                p.status,
                c.name AS category_name,
-               f.name AS form_name
+               f.name AS form_name,
+               (SELECT COUNT(*) FROM favorite v WHERE v.product_id = p.id) AS favorite_count
         FROM product p
         LEFT JOIN category c ON c.id = p.category_id
         LEFT JOIN product_form f ON f.id = p.form_id
@@ -75,7 +82,8 @@
                p.description,
                p.status,
                c.name AS category_name,
-               f.name AS form_name
+               f.name AS form_name,
+               0 AS favorite_count
         FROM product p
         LEFT JOIN category c ON c.id = p.category_id
         LEFT JOIN product_form f ON f.id = p.form_id
@@ -131,7 +139,7 @@
     <select id="countAdminProducts" resultType="long">
         SELECT COUNT(*)
         FROM product p
-        <include refid="adminFilter"/>
+        <where><include refid="adminFilter"/></where>
     </select>
 
     <select id="searchAdminProducts" resultType="cn.edu.qhucraft.catalog.persistence.row.AdminProductRow">
@@ -148,7 +156,7 @@
         FROM product p
         LEFT JOIN category c ON c.id = p.category_id
         LEFT JOIN product_form f ON f.id = p.form_id
-        <include refid="adminFilter"/>
+        <where><include refid="adminFilter"/></where>
         ORDER BY p.updated_at DESC, p.id DESC
         LIMIT #{offset}, #{size}
     </select>

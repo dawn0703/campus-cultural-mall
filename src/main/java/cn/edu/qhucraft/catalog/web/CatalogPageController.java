@@ -6,6 +6,7 @@ import cn.edu.qhucraft.catalog.application.AdminCatalogService;
 import cn.edu.qhucraft.catalog.application.CatalogService;
 import cn.edu.qhucraft.common.DomainException;
 import cn.edu.qhucraft.common.security.CurrentSession;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -41,30 +42,41 @@ public class CatalogPageController {
 
     @GetMapping("/products")
     public String products(@RequestParam(required = false) Long categoryId,
-                           @RequestParam(required = false) Long formId,
+                           @RequestParam(required = false) Long formCategoryId,
                            @RequestParam(required = false) String keyword,
                            @RequestParam(defaultValue = "1") int page,
-                           @RequestParam(defaultValue = "12") int size,
+                           @RequestParam(defaultValue = "16") int size,
                            @RequestParam(required = false) String sort,
-                           Model model) {
+                           HttpServletRequest request, Model model) {
         CatalogService service = serviceProvider.getIfAvailable();
         if (service == null) {
             return module(model, "商品浏览（开发模块）",
                     List.of("分类筛选", "形态筛选", "关键词搜索", "分页与排序白名单"),
                     List.of("GET /api/v1/categories", "GET /api/v1/product-forms", "GET /api/v1/products"));
         }
-        model.addAttribute("categories", service.listCategories(false));
-        model.addAttribute("forms", service.listForms());
-        model.addAttribute("page", service.listProducts(categoryId, formId, keyword, page, size, sort));
+        var categories = service.listCategories(true);
+        model.addAttribute("categories", categories.stream()
+                .filter(category -> "CAMPUS".equals(category.code()) || "QINGHAI".equals(category.code())).toList());
+        model.addAttribute("catalogTitle", categories.stream()
+                .filter(category -> category.id().equals(categoryId))
+                .map(category -> category.name())
+                .findFirst()
+                .orElse("全部商品"));
+        model.addAttribute("forms", service.listStorefrontForms());
+        model.addAttribute("member", request.isUserInRole("MEMBER"));
+        model.addAttribute("signedIn", request.getUserPrincipal() != null);
+        model.addAttribute("page", service.listProducts(categoryId, null, formCategoryId, keyword, page, size, sort));
         model.addAttribute("categoryId", categoryId);
-        model.addAttribute("formId", formId);
+        model.addAttribute("formCategoryId", formCategoryId);
         model.addAttribute("keyword", keyword);
         model.addAttribute("sort", sort);
         return "catalog/products";
     }
 
     @GetMapping("/products/{id}")
-    public String productDetail(@PathVariable long id, Model model) {
+    public String productDetail(@PathVariable long id, HttpServletRequest request, Model model) {
+        model.addAttribute("member", request.isUserInRole("MEMBER"));
+        model.addAttribute("signedIn", request.getUserPrincipal() != null);
         CatalogService service = serviceProvider.getIfAvailable();
         if (service == null) {
             return module(model, "商品详情（开发模块）",
@@ -72,7 +84,19 @@ public class CatalogPageController {
                     List.of("GET /api/v1/products/{id}"));
         }
         try {
-            model.addAttribute("detail", service.getProduct(id));
+            var detail = service.getProduct(id);
+            model.addAttribute("detail", detail);
+            service.listCategories(true).stream()
+                    .filter(category -> category.id().equals(detail.product().categoryId()))
+                    .findFirst().ifPresent(category -> {
+                        model.addAttribute("backCategoryId", category.parentId() == null ? category.id() : category.parentId());
+                    });
+            if (!detail.skus().isEmpty()) {
+                var initialSku = detail.skus().stream().filter(sku -> sku.stock() > 0)
+                        .findFirst().orElse(detail.skus().get(0));
+                model.addAttribute("initialSku", initialSku);
+                model.addAttribute("initialQuantityLimit", Math.min(initialSku.stock(), 99));
+            }
         } catch (DomainException e) {
             model.addAttribute("notFound", true);
         }

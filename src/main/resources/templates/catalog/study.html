@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>青园研习社 · 昆仑集</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/study.css}">
+</head>
+<body class="study-page">
+<header class="study-header">
+    <div class="study-container study-header-inner">
+        <a th:replace="~{fragments/platform-brand :: brand}"></a>
+        <nav class="shop-nav" aria-label="商城导航">
+            <a th:href="@{/products(categoryId=1)}">← 返回校园文创</a>
+        </nav>
+    </div>
+</header>
+<main class="study-container study-main">
+    <section class="study-hero" aria-labelledby="study-title">
+        <div>
+            <p class="study-label">电子习题册</p>
+            <h1 id="study-title">青园研习社</h1>
+            <p class="study-intro">超算、算法和大学英语电子学习资料，免费查阅。</p>
+        </div>
+        <div class="study-hero-art" aria-hidden="true"></div>
+    </section>
+
+    <section class="study-shelf" aria-labelledby="study-books-title">
+        <h2 id="study-books-title">习题册目录</h2>
+        <p th:if="${#lists.isEmpty(books)}">暂无可展示的习题册。</p>
+        <ul class="study-grid" role="list" th:unless="${#lists.isEmpty(books)}">
+            <li class="study-card" th:each="book : ${books}" th:id="|study-book-${book.slug}|">
+                <div class="study-cover">
+                    <p class="study-subject" th:text="${book.subject}">科目</p>
+                </div>
+                <div class="study-card-content" th:with="hasSample=${!#strings.isEmpty(book.sampleUrl)}, references=${materials[book.slug]}">
+                    <h3 th:text="${book.title}">习题册名称</h3>
+                    <p class="study-price">¥0.00 <span>免费</span></p>
+                    <p class="study-description" th:text="${book.description}">习题册介绍</p>
+                    <ul class="study-materials" th:unless="${#lists.isEmpty(references)}">
+                        <li th:each="material : ${references}">
+                            <a th:href="@{${material.url}}" th:text="${material.title}">查看资料</a>
+                            <small th:text="${material.type}">资料类型</small>
+                        </li>
+                    </ul>
+                    <a class="study-sample" th:if="${hasSample}" th:href="@{${book.sampleUrl}}"
+                       th:aria-label="|免费试读原创样章：${book.title}|">免费试读原创样章 <span aria-hidden="true">→</span></a>
+                    <p class="study-sample-pending" th:unless="${hasSample}">原创样章暂未开放</p>
+                </div>
+            </li>
+        </ul>
+    </section>
+</main>
+<footer class="site-footer">昆仑集·校园文创自提订购平台</footer>
+</body>
+</html>

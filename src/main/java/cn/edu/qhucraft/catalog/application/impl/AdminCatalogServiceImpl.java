@@ -356,7 +356,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
         ProductSummary summary = new ProductSummary(product.id(), product.name(), minPrice,
                 product.categoryId(), product.formId());
         List<SkuView> skuViews = skus.stream().map(this::toSkuView).toList();
-        return new ProductDetail(summary, skuViews, images);
+        return new ProductDetail(summary, skuViews, images, product.description());
     }
 
     private ProductDetailRow requireProduct(long id) {

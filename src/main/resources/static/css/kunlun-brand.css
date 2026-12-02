@@ -1,0 +1,113 @@
+.storefront-body,
+.kunlun-catalog {
+    --green: #245f54;
+    --green-dark: #183f38;
+    --cream: #f7f5ed;
+    --border: #d6ded4;
+    --kunlun-paper: #fffdf6;
+    --kunlun-gold: #d3ad62;
+    background: var(--cream);
+}
+
+.storefront-body .storefront-header,
+.kunlun-catalog-header {
+    background: var(--kunlun-paper);
+    border-bottom: 1px solid var(--border);
+}
+
+.storefront-body .storefront { padding-top: clamp(.55rem, 2vw, 1.25rem); }
+
+.kunlun-hero { margin-block: 0 clamp(.6rem, 2vw, 1.2rem); }
+.kunlun-hero h1 { margin: 0; }
+.kunlun-hero img { display: block; margin-inline: auto; width: min(100%, clamp(15rem, 33vw, 23rem)); height: auto; }
+
+.storefront-body .storefront-category-copy { border-color: var(--kunlun-gold); }
+.storefront-body .storefront-link { background: var(--green); }
+.storefront-body .storefront-link:hover { background: var(--green-dark); }
+
+.kunlun-catalog-bar,
+.kunlun-catalog-main {
+    max-width: 880px;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 3vw, 1.5rem);
+}
+
+.kunlun-catalog-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .6rem 1.25rem;
+    min-height: 4.25rem;
+    padding-block: .6rem;
+}
+
+.kunlun-catalog-identity {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    white-space: nowrap;
+}
+
+.kunlun-category-title {
+    margin: 0;
+    padding-inline-start: .75rem;
+    border-inline-start: 1px solid var(--border);
+    color: #405b53;
+    font-size: 1rem;
+    line-height: 1.2;
+}
+
+.kunlun-catalog-bar .shop-nav { margin: 0; }
+.kunlun-catalog-main { padding-top: clamp(1rem, 3vw, 1.6rem); }
+
+.kunlun-catalog-heading {
+    margin-bottom: 1rem;
+    padding: clamp(1rem, 3vw, 1.65rem);
+    border: 1px solid #ccdacf;
+    border-left: .25rem solid var(--kunlun-gold);
+    border-radius: .8rem;
+    background:
+        repeating-radial-gradient(ellipse at 100% 125%, transparent 0 10px, #245f5426 11px 12px, transparent 13px 21px) right bottom / 37% 150% no-repeat,
+        linear-gradient(105deg, #fbf6e9, #e1eee5);
+    color: var(--green-dark);
+}
+
+.kunlun-catalog-heading h1 {
+    margin: 0;
+    font-size: clamp(1.65rem, 4vw, 2.5rem);
+    line-height: 1.2;
+}
+
+.kunlun-catalog-heading p { margin: .4rem 0 0; color: #405b53; font-size: .9rem; }
+.kunlun-catalog .study-entry .btn { color: var(--cream); }
+
+.kunlun-home-layout { max-width: 65rem; margin-inline: auto; display: grid; gap: clamp(1rem, 2.5vw, 1.75rem); }
+.storefront-body .storefront-categories { width: 100%; max-width: none; grid-template-columns: minmax(0, 1fr); }
+.storefront-body .kunlun-pickup {
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #fffaf0;
+    border: 1px solid #d4d9c8;
+    border-radius: .9rem;
+    box-shadow: 0 .6rem 1.5rem #28473b13;
+}
+.pickup-illustration { background: linear-gradient(128deg, #e0e8d8, #91b0a1); border-bottom: 2px solid #d3ad62; }
+.pickup-illustration svg { display: block; width: 100%; height: 6rem; }
+.pickup-copy { padding: .85rem 1rem 1.1rem; }
+.kunlun-pickup .pickup-kicker { margin: 0 0 .3rem; color: #496657; font-size: .73rem; letter-spacing: .1em; }
+.kunlun-pickup h2 { font-size: 1.3rem; }
+.pickup-steps { padding: 0; margin: .8rem 0 1rem; list-style: none; counter-reset: pickup; }
+.pickup-steps li { display: flex; align-items: center; gap: .55rem; margin-block: .48rem; color: #405b53; font-size: .87rem; }
+.pickup-steps li::before { counter-increment: pickup; content: counter(pickup); display: grid; place-items: center; flex: 0 0 1.38rem; height: 1.38rem; border-radius: 50%; color: #245f54; background: #e8ede1; font-size: .72rem; font-weight: 800; }
+@media (min-width: 760px) {
+    .kunlun-home-layout { grid-template-columns: minmax(0, 1fr) clamp(13rem, 24vw, 16rem); align-items: start; }
+    .storefront-body .kunlun-pickup { position: sticky; top: 1rem; }
+}
+@media (max-width: 759px) {
+    .pickup-illustration svg { height: 4.5rem; }
+}

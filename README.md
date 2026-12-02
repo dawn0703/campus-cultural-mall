@@ -1,4 +1,4 @@
-# 青大文创：校园文创商品订购与自提系统
+# 昆仑集：校园文创商品订购与自提系统
 
 [![Java CI](https://github.com/dawn0703/campus-cultural-mall/actions/workflows/java-ci.yml/badge.svg)](https://github.com/dawn0703/campus-cultural-mall/actions/workflows/java-ci.yml)
 
@@ -17,6 +17,10 @@ Zhang（队长）、WRH、MZC 三人课程项目。商品栏目为“校园文�
 先读[三人架构与分工](design/03-三人架构与分工.md)，再读[协作规范](CONTRIBUTING.md)。下单、取消、改约和核销的写事务由Zhang统一协调；WRH和MZC分别提供库存和容量端口，避免重复扣减及多套状态机。
 
 使用AI协作时，先让AI阅读[AGENTS.md接手说明](AGENTS.md)，并明确告诉它“我是WRH”或“我是MZC”。文档包含阅读顺序、模块边界、分支和验收要求；不支持自动读取该文件的工具需要手动指定。
+
+## 新版商城与队友复现
+
+首页集成双分类轮播、预约入口、LuLu 导购、文创工坊、排行榜和青园研习社。新版源码、品牌资源和导入工具在仓库；完整演示商品与实拍图另通过团队复现包交付。Windows 启动、空库导入、演示账号和协作流程见[队友复现说明](docs/KUNLUN_TEAM_SETUP.md)。
 
 ## 快速启动
 

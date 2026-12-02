@@ -51,15 +51,21 @@ public class CatalogApiController {
         return ApiResponse.ok(service().listForms());
     }
 
+    @GetMapping("/storefront-forms")
+    public ApiResponse<List<CategoryView>> storefrontForms() {
+        return ApiResponse.ok(service().listStorefrontForms());
+    }
+
     @GetMapping("/products")
     public ApiResponse<PageResult<ProductSummary>> products(
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) Long formId,
+            @RequestParam(required = false) Long formCategoryId,
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "12") int size,
             @RequestParam(required = false) String sort) {
-        return ApiResponse.ok(service().listProducts(categoryId, formId, keyword, page, size, sort));
+        return ApiResponse.ok(service().listProducts(categoryId, formId, formCategoryId, keyword, page, size, sort));
     }
 
     @GetMapping("/products/{id}")

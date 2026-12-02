@@ -3,49 +3,69 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>商品列表 · 青大文创</title>
+    <title th:text="${catalogTitle} + ' · 昆仑集·校园文创自提订购平台'">全部商品 · 昆仑集·校园文创自提订购平台</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{/css/catalog.css}">
+    <link rel="stylesheet" th:href="@{/css/kunlun-brand.css}">
     <script src="/js/api.js" defer></script>
 </head>
-<body>
-<header class="site-header">
-    <h1>校园文创商品</h1>
-    <p class="subtitle">仅展示在售商品，价格与库存以商品详情为准</p>
+<body class="kunlun-catalog" th:with="isCategoryLanding=${categoryId == 1 or categoryId == 2}">
+<header class="kunlun-catalog-header">
+    <div class="kunlun-catalog-bar">
+        <div class="kunlun-catalog-identity">
+            <a th:replace="~{fragments/platform-brand :: brand}"></a>
+            <h1 th:if="${isCategoryLanding}" class="kunlun-category-title"
+                th:text="${categoryId == 1 ? '校园文创' : '本地特色文创'}">校园文创</h1>
+        </div>
+        <nav class="shop-nav" aria-label="商城导航">
+            <th:block th:if="${member}">
+                <a th:href="@{/cart}">购物车</a>
+                <a th:href="@{/favorites}">我的收藏</a>
+                <a th:href="@{/orders}">我的订单</a>
+            </th:block>
+            <th:block th:unless="${signedIn}"><a th:href="@{/login}">登录</a></th:block>
+        </nav>
+    </div>
 </header>
-<main>
-    <nav><a href="/cart">购物车</a> · <a href="/favorites">我的收藏</a> · <a href="/orders">我的订单</a> · <a href="/login">登录</a></nav>
+<main class="kunlun-catalog-main">
+    <section class="kunlun-catalog-heading" th:unless="${isCategoryLanding}" aria-labelledby="catalog-title">
+        <h1 id="catalog-title" th:text="${catalogTitle}">全部商品</h1>
+        <p>价格与库存以商品详情为准</p>
+    </section>
+    <section class="card study-entry" th:if="${categoryId != null and categoryId == 1}" aria-labelledby="study-entry-title">
+        <div>
+            <h2 id="study-entry-title">青园研习社</h2>
+            <p>超算、算法和大学英语电子学习资料 · ¥0.00 免费查阅</p>
+        </div>
+        <a class="btn" th:href="@{/products/study}">进入研习社 →</a>
+    </section>
     <section class="card filter-bar">
         <form method="get" th:action="@{/products}">
-            <div class="filter-row">
-                <label for="categoryId">分类</label>
-                <select id="categoryId" name="categoryId">
-                    <option value="">全部分类</option>
-                    <th:block th:each="c : ${categories}">
-                        <option th:if="${c.parentId == null}" th:value="${c.id}"
-                                th:text="${c.name}" th:selected="${categoryId != null and c.id.equals(categoryId)}"></option>
-                        <option th:if="${c.parentId != null}" th:value="${c.id}"
-                                th:text="'　└ ' + ${c.name}" th:selected="${categoryId != null and c.id.equals(categoryId)}"></option>
-                    </th:block>
-                </select>
-
-                <label for="formId">形式</label>
-                <select id="formId" name="formId">
-                    <option value="">全部形式</option>
-                    <option th:each="f : ${forms}" th:value="${f.id}" th:text="${f.name}"
-                            th:selected="${formId != null and f.id.equals(formId)}"></option>
-                </select>
-
-                <label for="keyword">关键词</label>
-                <input id="keyword" name="keyword" type="text" th:value="${keyword}" placeholder="搜索商品名称">
-
-                <label for="sort">排序</label>
-                <select id="sort" name="sort">
-                    <option value="LATEST" th:selected="${sort == null || sort == 'LATEST'}">最新上架</option>
-                    <option value="PRICE_ASC" th:selected="${sort == 'PRICE_ASC'}">价格从低到高</option>
-                    <option value="PRICE_DESC" th:selected="${sort == 'PRICE_DESC'}">价格从高到低</option>
-                </select>
-
+            <div class="storefront-filters">
+                <label>分类
+                    <select id="categoryId" name="categoryId">
+                        <option value="">全部分类</option>
+                        <option th:each="category : ${categories}" th:value="${category.id}" th:text="${category.name}"
+                                th:selected="${category.id.equals(categoryId)}"></option>
+                    </select>
+                </label>
+                <label>形式
+                    <select id="formCategoryId" name="formCategoryId">
+                        <option value="">全部形式</option>
+                        <option th:each="form : ${forms}" th:value="${form.id}" th:text="${form.name}"
+                                th:selected="${form.id.equals(formCategoryId)}"></option>
+                    </select>
+                </label>
+                <label>关键词
+                    <input id="keyword" name="keyword" type="text" th:value="${keyword}" placeholder="搜索商品名称">
+                </label>
+                <label>排序
+                    <select id="sort" name="sort">
+                        <option value="LATEST" th:selected="${sort == null || sort == 'LATEST'}">最新上架</option>
+                        <option value="PRICE_ASC" th:selected="${sort == 'PRICE_ASC'}">价格从低到高</option>
+                        <option value="PRICE_DESC" th:selected="${sort == 'PRICE_DESC'}">价格从高到低</option>
+                    </select>
+                </label>
                 <button type="submit" class="btn">筛选</button>
             </div>
         </form>
@@ -53,18 +73,20 @@
 
     <section th:if="${page.items.isEmpty()}">
         <div class="card empty-state">
-            <p>暂无符合条件的在售商品。</p>
-            <a th:href="@{/products}">清除筛选条件</a>
+            <p th:text="${categoryId != null and formCategoryId == null and (keyword == null or keyword.isBlank())} ? '这个分类暂无在售商品。' : '暂无符合条件的在售商品。'">暂无在售商品。</p>
+            <a th:href="@{/products}">查看全部商品</a>
         </div>
     </section>
 
-    <section th:unless="${page.items.isEmpty()}">
+    <section th:unless="${page.items.isEmpty()}" id="campus-showcase-title">
         <div class="product-grid">
             <article class="card product-card" th:each="item : ${page.items}">
                 <a class="product-link" th:href="@{/products/{id}(id=${item.id})}">
+                    <img class="product-cover" th:if="${item.coverUrl != null}" th:src="@{${item.coverUrl}}" alt="" width="960" height="800" loading="lazy">
                     <h2 th:text="${item.name}">商品名称</h2>
                     <p class="price" th:if="${item.minPrice != null}" th:text="'¥' + ${item.minPrice}">¥0.00</p>
                     <p class="price muted" th:unless="${item.minPrice}">价格待上架</p>
+                    <p class="favorite-count" th:text="|♡ ${item.favoriteCount} 人收藏|">♡ 0 人收藏</p>
                 </a>
             </article>
         </div>
@@ -75,15 +97,13 @@
                 共 <span th:text="${page.total}">0</span> 件</span>
             <span class="pager-links">
                 <a th:if="${page.page > 1}"
-                   th:href="@{/products(page=${page.page - 1}, categoryId=${categoryId}, formId=${formId}, keyword=${keyword}, sort=${sort})}">上一页</a>
+                   th:href="@{/products(page=${page.page - 1}, size=${page.size}, categoryId=${categoryId}, formCategoryId=${formCategoryId}, keyword=${keyword}, sort=${sort})}">上一页</a>
                 <a th:if="${page.page * page.size < page.total}"
-                   th:href="@{/products(page=${page.page + 1}, categoryId=${categoryId}, formId=${formId}, keyword=${keyword}, sort=${sort})}">下一页</a>
+                   th:href="@{/products(page=${page.page + 1}, size=${page.size}, categoryId=${categoryId}, formCategoryId=${formCategoryId}, keyword=${keyword}, sort=${sort})}">下一页</a>
             </span>
         </nav>
     </section>
-
-    <p><a th:href="@{/}">返回首页</a></p>
 </main>
-<footer class="site-footer">商品、款式与库存由 WRH 模块维护。</footer>
+<footer class="site-footer">昆仑集·校园文创自提订购平台</footer>
 </body>
 </html>

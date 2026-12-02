@@ -22,7 +22,7 @@ class PickupMySqlTest {
     @org.springframework.beans.factory.annotation.Autowired JdbcPickupService service;
     @org.springframework.beans.factory.annotation.Autowired JdbcSlotCapacityPort capacity;
     @org.springframework.beans.factory.annotation.Autowired org.springframework.transaction.PlatformTransactionManager manager;
-    private void guard() {
+    static void prepareDatabase(JdbcTemplate db) {
         String name=db.queryForObject("SELECT DATABASE()",String.class);
         assertNotNull(name);assertTrue(name.matches("campus_test_[A-Za-z0-9_]+"));
         Integer tables=db.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()",Integer.class);
@@ -34,7 +34,7 @@ class PickupMySqlTest {
         }
     }
     @Test void slotOverlapAndCapacityUseRealDatabaseAndRollback() {
-        guard();
+        prepareDatabase(db);
         var tx=new TransactionTemplate(manager);
         tx.executeWithoutResult(status -> {
             var point=service.createPoint(new PointWrite("测试自提点","测试地址",null));
@@ -58,7 +58,7 @@ class PickupMySqlTest {
         });
     }
     @Test void overlappingConcurrentCreationAllowsOnlyOne() throws Exception {
-        guard();
+        prepareDatabase(db);
         var tx=new TransactionTemplate(manager);
         long point=tx.execute(status->service.createPoint(new PointWrite("并发测试点","测试地址",null)).id());
         var pool=Executors.newFixedThreadPool(2); var gate=new CountDownLatch(1);
